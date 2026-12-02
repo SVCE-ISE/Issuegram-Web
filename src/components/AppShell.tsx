@@ -15,6 +15,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [adminOpen, setAdminOpen] = useState(false);
 
   const isMapRoute = location.pathname === '/map';
+  const isDetailRoute = location.pathname.startsWith('/issue/');
   const showMobileBottomNav = TOP_LEVEL_PATHS.has(location.pathname);
 
   // Matches Android's exact 3 top-level destinations: Feed, Map, Camera/Report
@@ -195,9 +196,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={`flex-1 min-w-0 ${
           isMapRoute
             ? 'md:h-dvh md:overflow-hidden'
-            : showMobileBottomNav
-              ? 'pb-[calc(var(--bottom-nav-height)+0.75rem)] md:pb-10'
-              : 'pb-8 md:pb-10'
+            : isDetailRoute
+              ? 'pb-8 lg:h-dvh lg:overflow-hidden lg:pb-0'
+              : showMobileBottomNav
+                ? 'pb-[calc(var(--bottom-nav-height)+0.75rem)] md:pb-10'
+                : 'pb-8 md:pb-10'
         }`}
       >
         {children}
