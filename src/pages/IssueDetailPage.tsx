@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -21,7 +21,7 @@ import {
   subscribeReplies,
   toggleIssueLike,
 } from '../lib/firestore';
-import { isResolvedDarkScheme, loadGoogleMaps } from '../lib/googleMaps';
+import { CivicMapView } from '../components/CivicMapView';
 import {
   formatDateOnly,
   formatEventTime,
@@ -118,41 +118,11 @@ function buildTimeline(issue: Issue): Array<{ status: IssueStatus; at: string | 
 }
 
 function MiniMapPreview({ lat, lng }: { lat: number; lng: number }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    loadGoogleMaps()
-      .then((gmaps) => {
-        if (cancelled || !containerRef.current) return;
-        const map = new gmaps.Map(containerRef.current, {
-          center: { lat, lng },
-          zoom: 15,
-          disableDefaultUI: true,
-          gestureHandling: 'none',
-          clickableIcons: false,
-          colorScheme: isResolvedDarkScheme() ? 'DARK' : 'LIGHT',
-        });
-        new gmaps.Marker({
-          position: { lat, lng },
-          map,
-          icon: {
-            path: gmaps.SymbolPath.CIRCLE,
-            scale: 9,
-            fillColor: '#006874',
-            fillOpacity: 1,
-            strokeColor: '#ffffff',
-            strokeWeight: 3,
-          },
-        });
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [lat, lng]);
-
-  return <div ref={containerRef} className="h-full w-full pointer-events-none" />;
+  const markers = useMemo(
+    () => [{ id: 'issue-pin', lat, lng, color: '#006874', selected: false }],
+    [lat, lng],
+  );
+  return <CivicMapView center={{ lat, lng }} zoom={15} interactive={false} markers={markers} />;
 }
 
 export function IssueDetailPage() {

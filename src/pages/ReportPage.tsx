@@ -1,10 +1,9 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Camera, Crosshair, ImagePlus, LogIn, MapPin, Upload } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { CivicMapView } from '../components/CivicMapView';
 import { createIssue } from '../lib/firestore';
-import { isResolvedDarkScheme, loadGoogleMaps } from '../lib/googleMaps';
 import { compressImageToDataUri, reverseGeocode } from '../lib/utils';
 import { ISSUE_CATEGORIES, type IssueCategory } from '../types/models';
 
@@ -17,66 +16,30 @@ function LocationPickerMap({
   lng: number;
   onPick: (lat: number, lng: number) => void;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<any>(null);
-  const markerRef = useRef<any>(null);
-  const onPickRef = useRef(onPick);
-  onPickRef.current = onPick;
+  const controlsRef = useRef<{ panTo: (lat: number, lng: number, zoom?: number) => void } | null>(
+    null,
+  );
+  const markers = useMemo(
+    () => [{ id: 'pick-pin', lat, lng, color: '#006874', selected: true }],
+    [lat, lng],
+  );
 
   useEffect(() => {
-    let cancelled = false;
-    loadGoogleMaps()
-      .then((gmaps) => {
-        if (cancelled || !containerRef.current || mapRef.current) return;
-
-        const map = new gmaps.Map(containerRef.current, {
-          center: { lat, lng },
-          zoom: 15,
-          disableDefaultUI: true,
-          clickableIcons: false,
-          colorScheme: isResolvedDarkScheme() ? 'DARK' : 'LIGHT',
-        });
-
-        const marker = new gmaps.Marker({
-          position: { lat, lng },
-          map,
-          icon: {
-            path: gmaps.SymbolPath.CIRCLE,
-            scale: 9,
-            fillColor: '#006874',
-            fillOpacity: 1,
-            strokeColor: '#ffffff',
-            strokeWeight: 3,
-          },
-        });
-
-        map.addListener('click', (e: any) => {
-          if (e.latLng) {
-            onPickRef.current(e.latLng.lat(), e.latLng.lng());
-          }
-        });
-
-        mapRef.current = map;
-        markerRef.current = marker;
-      })
-      .catch(() => {});
-
-    return () => {
-      cancelled = true;
-      markerRef.current?.setMap(null);
-      markerRef.current = null;
-      mapRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (markerRef.current && mapRef.current) {
-      markerRef.current.setPosition({ lat, lng });
-      mapRef.current.panTo({ lat, lng });
-    }
+    controlsRef.current?.panTo(lat, lng);
   }, [lat, lng]);
 
-  return <div ref={containerRef} className="h-56 w-full" />;
+  return (
+    <CivicMapView
+      center={{ lat, lng }}
+      zoom={15}
+      markers={markers}
+      onMapClick={onPick}
+      onReady={(c) => {
+        controlsRef.current = c;
+      }}
+      className="h-56 w-full"
+    />
+  );
 }
 
 export function ReportPage() {
