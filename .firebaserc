@@ -1,5 +1,7 @@
 {
   "projects": {
     "default": "issuegram-app"
-  }
+  },
+  "targets": {},
+  "etags": {}
 }

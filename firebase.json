@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "issuegram",
     "public": "dist",
     "ignore": [
       "firebase.json",
