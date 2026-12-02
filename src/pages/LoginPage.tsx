@@ -3,11 +3,7 @@ import { MapPin, ShieldCheck, Sparkles } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { GoogleGLogo, IssuegramWordmark } from '../components/IssuegramWordmark';
 
-interface LoginPageProps {
-  onContinueAsGuest: () => void;
-}
-
-export function LoginPage({ onContinueAsGuest }: LoginPageProps) {
+export function LoginPage() {
   const { signInWithGoogle } = useAuth();
   const [signingIn, setSigningIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -143,15 +139,6 @@ export function LoginPage({ onContinueAsGuest }: LoginPageProps) {
             <GoogleGLogo className="h-5 w-5" />
           </span>
           <span>{signingIn ? 'Signing in…' : 'Sign in with Google'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onContinueAsGuest}
-          className="text-xs font-medium hover:underline cursor-pointer"
-          style={{ color: 'var(--primary)' }}
-        >
-          Browse public feed without signing in
         </button>
 
         <p
