@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Camera, Crosshair, ImagePlus, LogIn, MapPin, Upload } from 'lucide-react';
+import { Crosshair, ImagePlus, MapPin, Upload } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { CivicMapView } from '../components/CivicMapView';
 import { createIssue } from '../lib/firestore';
@@ -37,13 +37,13 @@ function LocationPickerMap({
       onReady={(c) => {
         controlsRef.current = c;
       }}
-      className="h-56 w-full"
+      className="h-60 sm:h-64 w-full"
     />
   );
 }
 
 export function ReportPage() {
-  const { profile, signInWithGoogle } = useAuth();
+  const { profile } = useAuth();
   const navigate = useNavigate();
 
   const titleId = useId();
@@ -118,39 +118,7 @@ export function ReportPage() {
     }
   };
 
-  if (!profile) {
-    return (
-      <div className="max-w-xl mx-auto px-4 py-14">
-        <div
-          className="rounded-3xl p-8 text-center space-y-4"
-          style={{
-            backgroundColor: 'var(--surface-low)',
-            border: '1px solid var(--outline-variant)',
-          }}
-        >
-          <span
-            className="inline-flex h-12 w-12 items-center justify-center rounded-2xl mx-auto"
-            style={{ backgroundColor: 'var(--primary-container)', color: 'var(--on-primary-container)' }}
-          >
-            <Camera className="h-6 w-6" />
-          </span>
-          <h1 className="text-xl font-bold">Sign in to report an issue</h1>
-          <p className="text-sm" style={{ color: 'var(--on-surface-variant)' }}>
-            Sign in with Google to post civic reports, pin locations, and track real-time admin updates.
-          </p>
-          <button
-            type="button"
-            onClick={() => signInWithGoogle().catch(() => {})}
-            className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold cursor-pointer"
-            style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }}
-          >
-            <LogIn className="h-4 w-4" />
-            Sign in with Google
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (!profile) return null;
 
   const titleTrimmed = title.trim();
   const effectiveDesc = description.trim() || titleTrimmed;
@@ -201,245 +169,277 @@ export function ReportPage() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-      <div>
+    <div
+      className="max-w-5xl mx-auto py-5 md:py-7 space-y-6"
+      style={{ paddingInline: 'var(--page-gutter)' }}
+    >
+      <header>
         <p
           className="text-xs font-semibold uppercase tracking-widest"
           style={{ color: 'var(--primary)' }}
         >
           New Report
         </p>
-        <h1 className="text-2xl font-bold tracking-tight mt-0.5">Report a Civic Issue</h1>
-      </div>
+        <h1
+          className="font-bold tracking-tight mt-0.5"
+          style={{ fontSize: 'var(--text-page-title)' }}
+        >
+          Report a Civic Issue
+        </h1>
+        <p className="text-sm mt-1" style={{ color: 'var(--on-surface-variant)' }}>
+          Attach a photo, pin the exact spot on the map, and describe what needs fixing.
+        </p>
+      </header>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
-        {/* Photo Upload / Camera Capture */}
-        <div>
-          <label htmlFor={photoId} className="block text-sm font-medium mb-1.5">
-            Photo <span aria-hidden="true">*</span>
-          </label>
-          <input
-            id={photoId}
-            name="photo"
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="visually-hidden"
-            onChange={(e) => handleFileChange(e.target.files?.[0])}
-          />
-          <label
-            htmlFor={photoId}
-            className="block rounded-3xl overflow-hidden cursor-pointer transition-opacity hover:opacity-95"
-            style={{
-              backgroundColor: 'var(--surface-low)',
-              border: `1.5px dashed ${photoError ? 'var(--error)' : 'var(--outline-variant)'}`,
-            }}
-          >
-            {photoDataUri ? (
-              <div className="relative aspect-[16/10]">
-                <img
-                  src={photoDataUri}
-                  alt="Selected issue preview"
-                  className="h-full w-full object-cover"
-                />
-                <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/65 text-white px-3 py-1.5 text-xs font-medium backdrop-blur-sm">
-                  <Upload className="h-3.5 w-3.5" />
-                  Change photo
-                </span>
-              </div>
-            ) : (
-              <div className="py-12 px-6 flex flex-col items-center justify-center text-center gap-2">
-                <span
-                  className="inline-flex h-12 w-12 items-center justify-center rounded-2xl"
-                  style={{
-                    backgroundColor: 'var(--primary-container)',
-                    color: 'var(--on-primary-container)',
-                  }}
-                >
-                  <ImagePlus className="h-6 w-6" />
-                </span>
-                <p className="text-sm font-semibold">
-                  {compressing ? 'Optimizing photo…' : 'Take a photo or choose from device'}
-                </p>
-                <p className="text-xs" style={{ color: 'var(--on-surface-variant)' }}>
-                  Automatically compressed for fast cross-device sync
-                </p>
-              </div>
-            )}
-          </label>
-          {photoError && (
-            <p role="alert" className="text-xs mt-1.5" style={{ color: 'var(--error)' }}>
-              {photoError}
-            </p>
-          )}
-        </div>
-
-        {/* Title */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label htmlFor={titleId} className="text-sm font-medium">
-              Title <span aria-hidden="true">*</span>
-            </label>
-            <span className="text-xs" style={{ color: 'var(--on-surface-variant)' }}>
-              {title.length} / 100
-            </span>
-          </div>
-          <input
-            ref={titleRef}
-            id={titleId}
-            name="title"
-            type="text"
-            required
-            minLength={3}
-            maxLength={100}
-            value={title}
-            aria-invalid={titleError ? 'true' : undefined}
-            aria-describedby={titleError ? `${titleId}-err` : undefined}
-            onBlur={() => setTouched((t) => ({ ...t, title: true }))}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g., Broken streetlight near main junction"
-            className="w-full rounded-2xl px-4 py-3 outline-none"
-            style={{
-              backgroundColor: 'var(--surface-low)',
-              border: `1px solid ${titleError ? 'var(--error)' : 'var(--outline-variant)'}`,
-            }}
-          />
-          {titleError && (
-            <p id={`${titleId}-err`} role="alert" className="text-xs mt-1.5" style={{ color: 'var(--error)' }}>
-              {titleError}
-            </p>
-          )}
-        </div>
-
-        {/* Description */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label htmlFor={descId} className="text-sm font-medium">
-              Description
-            </label>
-            <span className="text-xs" style={{ color: 'var(--on-surface-variant)' }}>
-              {description.length} / 500
-            </span>
-          </div>
-          <textarea
-            ref={descRef}
-            id={descId}
-            name="description"
-            rows={4}
-            maxLength={500}
-            value={description}
-            aria-invalid={descError ? 'true' : undefined}
-            aria-describedby={descError ? `${descId}-err` : undefined}
-            onBlur={() => setTouched((t) => ({ ...t, description: true }))}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe the issue and any helpful landmarks…"
-            className="w-full rounded-2xl px-4 py-3 outline-none resize-y"
-            style={{
-              backgroundColor: 'var(--surface-low)',
-              border: `1px solid ${descError ? 'var(--error)' : 'var(--outline-variant)'}`,
-            }}
-          />
-          {descError && (
-            <p id={`${descId}-err`} role="alert" className="text-xs mt-1.5" style={{ color: 'var(--error)' }}>
-              {descError}
-            </p>
-          )}
-        </div>
-
-        {/* Category Fieldset */}
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">Category</legend>
-          <div className="flex flex-wrap gap-2">
-            {ISSUE_CATEGORIES.map((cat) => {
-              const selected = category === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategory(cat)}
-                  aria-pressed={selected}
-                  className="rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
-                  style={{
-                    backgroundColor: selected ? 'var(--primary-container)' : 'var(--surface-container)',
-                    color: selected ? 'var(--on-primary-container)' : 'var(--on-surface-variant)',
-                    border: `1px solid ${selected ? 'var(--primary)' : 'transparent'}`,
-                  }}
-                >
-                  {cat}
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-
-        {/* Location Map Picker */}
-        <div className="space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-medium">Location (tap map to move pin)</span>
-            <button
-              type="button"
-              onClick={detectCurrentLocation}
-              disabled={locating}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
-              style={{ color: 'var(--primary)' }}
-            >
-              <Crosshair className="h-3.5 w-3.5" />
-              {locating ? 'Locating…' : 'Use my location'}
-            </button>
-          </div>
-
-          <div
-            className="rounded-3xl overflow-hidden"
-            style={{ border: '1px solid var(--outline-variant)' }}
-          >
-            <LocationPickerMap lat={lat} lng={lng} onPick={(a, b) => updateLocation(a, b)} />
-          </div>
-
+      {/* Adaptive 2-Column Studio Form on Desktop (>=1024px), single-column on Mobile/Tablet */}
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start"
+      >
+        {/* Left Column: Photo + Interactive Location Pin */}
+        <div className="space-y-6 min-w-0">
+          {/* Photo Upload / Camera Capture */}
           <div>
-            <label htmlFor={addressId} className="block text-xs font-medium mb-1" style={{ color: 'var(--on-surface-variant)' }}>
-              Address
+            <label htmlFor={photoId} className="block text-sm font-medium mb-1.5">
+              Photo <span aria-hidden="true">*</span>
             </label>
-            <div
-              className="flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5"
+            <input
+              id={photoId}
+              name="photo"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="visually-hidden"
+              onChange={(e) => handleFileChange(e.target.files?.[0])}
+            />
+            <label
+              htmlFor={photoId}
+              className="block rounded-3xl overflow-hidden cursor-pointer transition-opacity hover:opacity-95"
               style={{
                 backgroundColor: 'var(--surface-low)',
-                border: '1px solid var(--outline-variant)',
+                border: `1.5px dashed ${photoError ? 'var(--error)' : 'var(--outline-variant)'}`,
               }}
             >
-              <MapPin className="h-4 w-4 shrink-0" style={{ color: 'var(--primary)' }} />
-              <input
-                id={addressId}
-                name="address"
-                type="text"
-                autoComplete="street-address"
-                maxLength={180}
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Street name, area, landmark"
-                className="w-full bg-transparent outline-none text-sm"
-              />
+              {photoDataUri ? (
+                <div className="relative aspect-[16/10]">
+                  <img
+                    src={photoDataUri}
+                    alt="Selected issue preview"
+                    className="h-full w-full object-cover"
+                  />
+                  <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/65 text-white px-3.5 py-1.5 text-xs font-medium backdrop-blur-sm">
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                    Change photo
+                  </span>
+                </div>
+              ) : (
+                <div className="py-12 px-6 flex flex-col items-center justify-center text-center gap-2.5">
+                  <span
+                    className="inline-flex h-12 w-12 items-center justify-center rounded-2xl"
+                    style={{
+                      backgroundColor: 'var(--primary-container)',
+                      color: 'var(--on-primary-container)',
+                    }}
+                  >
+                    <ImagePlus className="h-6 w-6" aria-hidden="true" />
+                  </span>
+                  <p className="text-sm font-semibold">
+                    {compressing ? 'Optimizing photo…' : 'Take a photo or choose from device'}
+                  </p>
+                  <p className="text-xs max-w-xs" style={{ color: 'var(--on-surface-variant)' }}>
+                    Automatically compressed for fast cross-device sync
+                  </p>
+                </div>
+              )}
+            </label>
+            {photoError && (
+              <p role="alert" className="text-xs mt-1.5" style={{ color: 'var(--error)' }}>
+                {photoError}
+              </p>
+            )}
+          </div>
+
+          {/* Location Map Picker */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium">Location (tap map to move pin)</span>
+              <button
+                type="button"
+                onClick={detectCurrentLocation}
+                disabled={locating}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
+                style={{ color: 'var(--primary)' }}
+              >
+                <Crosshair className="h-3.5 w-3.5" aria-hidden="true" />
+                {locating ? 'Locating…' : 'Use my location'}
+              </button>
+            </div>
+
+            <div
+              className="rounded-3xl overflow-hidden"
+              style={{ border: '1px solid var(--outline-variant)' }}
+            >
+              <LocationPickerMap lat={lat} lng={lng} onPick={(a, b) => updateLocation(a, b)} />
+            </div>
+
+            <div>
+              <label
+                htmlFor={addressId}
+                className="block text-xs font-medium mb-1"
+                style={{ color: 'var(--on-surface-variant)' }}
+              >
+                Address
+              </label>
+              <div
+                className="flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5"
+                style={{
+                  backgroundColor: 'var(--surface-low)',
+                  border: '1px solid var(--outline-variant)',
+                }}
+              >
+                <MapPin className="h-4 w-4 shrink-0" style={{ color: 'var(--primary)' }} aria-hidden="true" />
+                <input
+                  id={addressId}
+                  name="address"
+                  type="text"
+                  autoComplete="street-address"
+                  maxLength={180}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Street name, area, landmark"
+                  className="w-full bg-transparent outline-none text-sm"
+                />
+              </div>
             </div>
           </div>
         </div>
 
-        {submitError && (
-          <p
-            role="alert"
-            className="rounded-2xl px-4 py-3 text-sm"
-            style={{ backgroundColor: 'var(--error-container)', color: 'var(--on-error-container)' }}
-          >
-            {submitError}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={submitting || compressing}
-          className="w-full h-12 rounded-2xl text-sm font-semibold transition-opacity disabled:opacity-60 cursor-pointer"
-          style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }}
+        {/* Right Column: Elevated Details Card + Submit */}
+        <div
+          className="rounded-[28px] p-5 sm:p-6 space-y-5 lg:sticky lg:top-6"
+          style={{
+            backgroundColor: 'var(--surface-low)',
+            border: '1px solid var(--outline-variant)',
+          }}
         >
-          {submitting ? 'Submitting report…' : 'Submit Report'}
-        </button>
+          {/* Title */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label htmlFor={titleId} className="text-sm font-medium">
+                Title <span aria-hidden="true">*</span>
+              </label>
+              <span className="text-xs tabular-nums" style={{ color: 'var(--on-surface-variant)' }}>
+                {title.length} / 100
+              </span>
+            </div>
+            <input
+              ref={titleRef}
+              id={titleId}
+              name="title"
+              type="text"
+              required
+              minLength={3}
+              maxLength={100}
+              value={title}
+              aria-invalid={titleError ? 'true' : undefined}
+              aria-describedby={titleError ? `${titleId}-err` : undefined}
+              onBlur={() => setTouched((t) => ({ ...t, title: true }))}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g., Broken streetlight near main junction"
+              className="w-full rounded-2xl px-4 py-3 outline-none"
+              style={{
+                backgroundColor: 'var(--surface)',
+                border: `1px solid ${titleError ? 'var(--error)' : 'var(--outline-variant)'}`,
+              }}
+            />
+            {titleError && (
+              <p id={`${titleId}-err`} role="alert" className="text-xs mt-1.5" style={{ color: 'var(--error)' }}>
+                {titleError}
+              </p>
+            )}
+          </div>
+
+          {/* Description */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label htmlFor={descId} className="text-sm font-medium">
+                Description
+              </label>
+              <span className="text-xs tabular-nums" style={{ color: 'var(--on-surface-variant)' }}>
+                {description.length} / 500
+              </span>
+            </div>
+            <textarea
+              ref={descRef}
+              id={descId}
+              name="description"
+              rows={5}
+              maxLength={500}
+              value={description}
+              aria-invalid={descError ? 'true' : undefined}
+              aria-describedby={descError ? `${descId}-err` : undefined}
+              onBlur={() => setTouched((t) => ({ ...t, description: true }))}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Describe the issue and any helpful landmarks…"
+              className="w-full rounded-2xl px-4 py-3 outline-none resize-y"
+              style={{
+                backgroundColor: 'var(--surface)',
+                border: `1px solid ${descError ? 'var(--error)' : 'var(--outline-variant)'}`,
+              }}
+            />
+            {descError && (
+              <p id={`${descId}-err`} role="alert" className="text-xs mt-1.5" style={{ color: 'var(--error)' }}>
+                {descError}
+              </p>
+            )}
+          </div>
+
+          {/* Category Fieldset */}
+          <fieldset className="space-y-2.5">
+            <legend className="text-sm font-medium">Category</legend>
+            <div className="chip-row">
+              {ISSUE_CATEGORIES.map((cat) => {
+                const selected = category === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategory(cat)}
+                    aria-pressed={selected}
+                    className="rounded-full px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: selected ? 'var(--primary-container)' : 'var(--surface)',
+                      color: selected ? 'var(--on-primary-container)' : 'var(--on-surface-variant)',
+                      border: `1px solid ${selected ? 'var(--primary)' : 'var(--outline-variant)'}`,
+                    }}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {submitError && (
+            <p
+              role="alert"
+              className="rounded-2xl px-4 py-3 text-sm"
+              style={{ backgroundColor: 'var(--error-container)', color: 'var(--on-error-container)' }}
+            >
+              {submitError}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={submitting || compressing}
+            className="w-full h-12 rounded-2xl text-sm font-semibold transition-opacity disabled:opacity-60 cursor-pointer"
+            style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }}
+          >
+            {submitting ? 'Submitting report…' : 'Submit Report'}
+          </button>
+        </div>
       </form>
     </div>
   );

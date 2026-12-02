@@ -85,6 +85,17 @@
   --outline-variant: var(--outline-variant-light);
   --scrim: var(--scrim-light);
 
+  /* Adaptive layout & typography tokens */
+  --bottom-nav-height: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  --page-gutter: clamp(1rem, 2.5vw, 2rem);
+  --text-page-title: clamp(1.375rem, 1.1rem + 1.1vw, 1.875rem);
+  --text-hero-title: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  --target-size: 36px;
+
+  @media (pointer: coarse) {
+    --target-size: 44px;
+  }
+
   @media (prefers-color-scheme: dark) {
     --primary: var(--primary-dark);
     --on-primary: var(--on-primary-dark);
@@ -153,19 +164,37 @@
 }
 
 @layer base {
+  html {
+    scrollbar-gutter: stable;
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+
   html,
   body {
     background-color: var(--surface);
     color: var(--on-surface);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
-    min-height: 100dvh;
+    min-block-size: 100dvh;
+    overflow-wrap: break-word;
   }
 
   h1,
   h2,
   h3 {
     font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  img,
+  video {
+    max-inline-size: 100%;
+    display: block;
   }
 
   input,
@@ -187,12 +216,97 @@
   }
 }
 
+/* Adaptive Responsive Feed Grid (1 col mobile -> 2 col tablet -> 3 col desktop -> 4 col ultrawide) */
+.adaptive-feed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  gap: clamp(1rem, 1.5vw, 1.5rem);
+}
+
+/* Container-aware Issue Card with stretched-link interaction model */
+.issue-card {
+  position: relative;
+  container: issue-card / inline-size;
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.issue-card:has(a.card-link:hover) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -12px color-mix(in srgb, var(--on-surface) 18%, transparent);
+}
+
+.issue-card:has(a.card-link:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.issue-card a.card-link:focus-visible {
+  outline: none;
+}
+
+.issue-card a.card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.issue-card button,
+.issue-card a:not(.card-link) {
+  position: relative;
+  z-index: 1;
+}
+
+.issue-card-title {
+  font-size: clamp(1.125rem, 0.9rem + 1.5cqi, 1.325rem);
+  line-height: 1.32;
+}
+
+/* Balanced chip/pill wrapping with graceful fallback */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+  gap: 0.5rem;
+}
+
+/* Nested scrollable containers */
+.scroll-pane {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+
+/* Safe-area aware mobile bottom navigation */
+.mobile-bottom-nav {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-inline-start: max(0.5rem, env(safe-area-inset-left, 0px));
+  padding-inline-end: max(0.5rem, env(safe-area-inset-right, 0px));
+  min-block-size: var(--bottom-nav-height);
+}
+
+.mobile-map-frame {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  bottom: var(--bottom-nav-height);
+}
+
+@media (min-width: 768px) {
+  .mobile-map-frame {
+    position: relative;
+    inset: auto;
+    block-size: 100dvh;
+    inline-size: 100%;
+  }
+}
+
 dialog {
   padding: 0;
   border: none;
   background: transparent;
   color: inherit;
-  max-width: min(92vw, 460px);
+  max-width: min(92vw, 480px);
   width: 100%;
   margin: auto;
 }
@@ -239,5 +353,10 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse-dot {
     animation: none;
+  }
+  .issue-card,
+  .issue-card:has(a.card-link:hover) {
+    transition: none;
+    transform: none;
   }
 }

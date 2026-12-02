@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Bell, BellOff, LogIn, MessageSquare, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, BellOff, CheckCircle2, MessageSquare } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
 import {
@@ -25,7 +25,7 @@ function bucketFor(iso: string): 'Today' | 'Yesterday' | 'Earlier' {
 
 export function AlertsPage() {
   const navigate = useNavigate();
-  const { profile, signInWithGoogle } = useAuth();
+  const { profile } = useAuth();
   const { notifications, notificationsLoading, unreadCount } = useData();
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -44,39 +44,7 @@ export function AlertsPage() {
       .filter((g) => g.items.length > 0);
   }, [notifications]);
 
-  if (!profile) {
-    return (
-      <div className="max-w-xl mx-auto px-4 py-14">
-        <div
-          className="rounded-3xl p-8 text-center space-y-4"
-          style={{
-            backgroundColor: 'var(--surface-low)',
-            border: '1px solid var(--outline-variant)',
-          }}
-        >
-          <span
-            className="inline-flex h-12 w-12 items-center justify-center rounded-2xl mx-auto"
-            style={{ backgroundColor: 'var(--primary-container)', color: 'var(--on-primary-container)' }}
-          >
-            <Bell className="h-6 w-6" />
-          </span>
-          <h1 className="text-xl font-bold">Sign in to view alerts</h1>
-          <p className="text-sm" style={{ color: 'var(--on-surface-variant)' }}>
-            Receive real-time updates whenever an admin updates your issue status or replies to your thread.
-          </p>
-          <button
-            type="button"
-            onClick={() => signInWithGoogle().catch(() => {})}
-            className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold cursor-pointer"
-            style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }}
-          >
-            <LogIn className="h-4 w-4" />
-            Sign in with Google
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (!profile) return null;
 
   const handleMarkAllRead = async () => {
     setBusy(true);
@@ -98,18 +66,21 @@ export function AlertsPage() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-4 space-y-5">
+    <div
+      className="max-w-3xl mx-auto py-4 md:py-6 space-y-5"
+      style={{ paddingInline: 'var(--page-gutter)' }}
+    >
       <button
         type="button"
         onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
         aria-label="Back"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer"
+        className="inline-flex md:hidden h-11 w-11 items-center justify-center rounded-full cursor-pointer"
         style={{ backgroundColor: 'var(--surface-high)', color: 'var(--on-surface)' }}
       >
-        <ArrowLeft className="h-5 w-5" />
+        <ArrowLeft className="h-5 w-5" aria-hidden="true" />
       </button>
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p
             className="text-xs font-semibold uppercase tracking-widest"
@@ -117,7 +88,12 @@ export function AlertsPage() {
           >
             Activity
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-0.5">Alerts</h1>
+          <h1
+            className="font-bold tracking-tight mt-0.5"
+            style={{ fontSize: 'var(--text-page-title)' }}
+          >
+            Alerts
+          </h1>
         </div>
 
         {notifications.length > 0 && (
@@ -127,8 +103,11 @@ export function AlertsPage() {
                 type="button"
                 disabled={busy}
                 onClick={handleMarkAllRead}
-                className="rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer"
-                style={{ color: 'var(--primary)' }}
+                className="rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--primary-container)',
+                  color: 'var(--on-primary-container)',
+                }}
               >
                 Mark all read
               </button>
@@ -137,14 +116,17 @@ export function AlertsPage() {
               type="button"
               disabled={busy}
               onClick={() => setConfirmClearOpen(true)}
-              className="rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer"
-              style={{ color: 'var(--error)' }}
+              className="rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer"
+              style={{
+                backgroundColor: 'var(--error-container)',
+                color: 'var(--on-error-container)',
+              }}
             >
               Clear all
             </button>
           </div>
         )}
-      </div>
+      </header>
 
       {notificationsLoading && notifications.length === 0 ? (
         <p className="text-sm py-10 text-center" style={{ color: 'var(--on-surface-variant)' }}>
@@ -161,6 +143,7 @@ export function AlertsPage() {
           <BellOff
             className="h-8 w-8 mx-auto"
             style={{ color: 'var(--on-surface-variant)', opacity: 0.7 }}
+            aria-hidden="true"
           />
           <p className="text-base font-semibold">You're all caught up</p>
           <p className="text-sm max-w-xs mx-auto" style={{ color: 'var(--on-surface-variant)' }}>
@@ -177,18 +160,18 @@ export function AlertsPage() {
               >
                 {label}
               </h2>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 {items.map((item, idx) => {
                   const isFirst = idx === 0;
                   const isLast = idx === items.length - 1;
                   const radius =
                     items.length === 1
-                      ? '20px'
+                      ? '24px'
                       : isFirst
-                        ? '20px 20px 6px 6px'
+                        ? '24px 24px 8px 8px'
                         : isLast
-                          ? '6px 6px 20px 20px'
-                          : '6px';
+                          ? '8px 8px 24px 24px'
+                          : '8px';
 
                   return (
                     <Link
@@ -197,9 +180,10 @@ export function AlertsPage() {
                       onClick={() => {
                         if (!item.isRead) markNotificationRead(item.id).catch(() => {});
                       }}
-                      className="flex items-start gap-3 p-4 transition-opacity hover:opacity-90"
+                      className="flex items-start gap-3.5 p-4 transition-opacity hover:opacity-90"
                       style={{
                         backgroundColor: 'var(--surface-low)',
+                        border: '1px solid var(--outline-variant)',
                         borderRadius: radius,
                       }}
                     >
@@ -221,9 +205,9 @@ export function AlertsPage() {
                         }}
                       >
                         {item.kind === 'Reply' ? (
-                          <MessageSquare className="h-4 w-4" />
+                          <MessageSquare className="h-4 w-4" aria-hidden="true" />
                         ) : (
-                          <CheckCircle2 className="h-4 w-4" />
+                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         )}
                       </span>
 
