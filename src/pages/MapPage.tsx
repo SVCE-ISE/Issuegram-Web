@@ -66,6 +66,7 @@ export function MapPage() {
         lng: issue.longitude,
         title: issue.title,
         color: issue.status === 'Resolved' ? '#1b6d3b' : '#006874',
+        resolved: issue.status === 'Resolved',
         selected: issue.ticketId === selectedId,
       })),
     [filteredIssues, selectedId],
@@ -272,6 +273,7 @@ export function MapPage() {
           center={initialView.center}
           zoom={initialView.zoom}
           satellite={satellite}
+          enableClustering
           markers={markers}
           onMarkerClick={handleSelectIssue}
           onMapClick={() => setSelectedId(null)}

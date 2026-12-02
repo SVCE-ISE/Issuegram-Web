@@ -1,6 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { isResolvedDarkScheme, loadGoogleMaps, onGoogleMapsAuthFailure } from '../lib/googleMaps';
+import {
+  buildClusterSvgDataUri,
+  clusterMapMarkers,
+  formatClusterCount,
+} from '../lib/mapCluster';
 
 export interface MapMarkerSpec {
   id: string;
@@ -8,6 +13,7 @@ export interface MapMarkerSpec {
   lng: number;
   title?: string;
   color: string;
+  resolved?: boolean;
   selected?: boolean;
 }
 
@@ -16,6 +22,7 @@ interface CivicMapViewProps {
   zoom: number;
   satellite?: boolean;
   interactive?: boolean;
+  enableClustering?: boolean;
   markers?: MapMarkerSpec[];
   onMarkerClick?: (id: string) => void;
   onMapClick?: (lat: number, lng: number) => void;
@@ -33,6 +40,7 @@ export function CivicMapView({
   zoom,
   satellite = false,
   interactive = true,
+  enableClustering = false,
   markers = [],
   onMarkerClick,
   onMapClick,
@@ -41,6 +49,7 @@ export function CivicMapView({
 }: CivicMapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [useFallback, setUseFallback] = useState(false);
+  const [liveZoom, setLiveZoom] = useState(zoom);
 
   const onMarkerClickRef = useRef(onMarkerClick);
   onMarkerClickRef.current = onMarkerClick;
@@ -59,6 +68,16 @@ export function CivicMapView({
   const lTileRef = useRef<any>(null);
   const lGroupRef = useRef<any>(null);
   const [lReady, setLReady] = useState(false);
+
+  // Quantize zoom to 0.5 steps so panning stays effortless and smooth
+  const zoomBucket = Math.round(liveZoom * 2) / 2;
+
+  const renderedItems = useMemo(() => {
+    if (!enableClustering) {
+      return markers.map((marker) => ({ kind: 'pin' as const, marker }));
+    }
+    return clusterMapMarkers(markers, zoomBucket);
+  }, [markers, enableClustering, zoomBucket]);
 
   // 1. Try Google Maps JS API first
   useEffect(() => {
@@ -85,9 +104,14 @@ export function CivicMapView({
           map.addListener('click', (e: any) => {
             if (e.latLng) onMapClickRef.current?.(e.latLng.lat(), e.latLng.lng());
           });
+          map.addListener('zoom_changed', () => {
+            const nextZ = map.getZoom();
+            if (typeof nextZ === 'number') setLiveZoom(nextZ);
+          });
         }
 
         gMapRef.current = map;
+        setLiveZoom(map.getZoom() ?? zoom);
         setGReady(true);
         onReadyRef.current?.({
           panTo: (lat, lng, z) => {
@@ -117,7 +141,7 @@ export function CivicMapView({
     }
   }, [satellite, gReady, useFallback]);
 
-  // Google Maps markers
+  // Google Maps markers & zoom-out area cluster circles
   useEffect(() => {
     const map = gMapRef.current;
     const gmaps = window.google?.maps;
@@ -126,7 +150,49 @@ export function CivicMapView({
     gMarkersRef.current.forEach((m) => m.setMap(null));
     gMarkersRef.current = [];
 
-    for (const m of markers) {
+    for (const item of renderedItems) {
+      if (item.kind === 'cluster') {
+        const { url, size } = buildClusterSvgDataUri(item.count, item.allResolved);
+        const marker = new gmaps.Marker({
+          position: { lat: item.lat, lng: item.lng },
+          map,
+          title: `${item.count} ${item.count === 1 ? 'issue' : 'issues'} in this area`,
+          icon: {
+            url,
+            scaledSize: new gmaps.Size(size, size),
+            anchor: new gmaps.Point(size / 2, size / 2),
+          },
+          zIndex: 500 + Math.min(item.count, 400),
+        });
+
+        if (interactive) {
+          marker.addListener('click', () => {
+            if (item.markers.length === 1) {
+              const only = item.markers[0];
+              map.panTo({ lat: only.lat, lng: only.lng });
+              map.setZoom(15);
+              onMarkerClickRef.current?.(only.id);
+              return;
+            }
+            const bounds = new gmaps.LatLngBounds();
+            item.markers.forEach((pt) => bounds.extend({ lat: pt.lat, lng: pt.lng }));
+            const ne = bounds.getNorthEast();
+            const sw = bounds.getSouthWest();
+            const isSameSpot =
+              Math.abs(ne.lat() - sw.lat()) < 0.0001 && Math.abs(ne.lng() - sw.lng()) < 0.0001;
+            if (isSameSpot) {
+              map.panTo({ lat: item.lat, lng: item.lng });
+              map.setZoom(Math.min(18, (map.getZoom() ?? 13) + 2));
+            } else {
+              map.fitBounds(bounds, 72);
+            }
+          });
+        }
+        gMarkersRef.current.push(marker);
+        continue;
+      }
+
+      const m = item.marker;
       const marker = new gmaps.Marker({
         position: { lat: m.lat, lng: m.lng },
         map,
@@ -146,7 +212,7 @@ export function CivicMapView({
       }
       gMarkersRef.current.push(marker);
     }
-  }, [markers, gReady, useFallback, interactive]);
+  }, [renderedItems, gReady, useFallback, interactive]);
 
   // 2. Clean lazy-loaded Leaflet fallback if Google Maps JS API isn't activated yet
   useEffect(() => {
@@ -173,11 +239,15 @@ export function CivicMapView({
         map.on('click', (e: any) => {
           onMapClickRef.current?.(e.latlng.lat, e.latlng.lng);
         });
+        map.on('zoomend', () => {
+          setLiveZoom(map.getZoom());
+        });
       }
 
       const group = L.layerGroup().addTo(map);
       lMapRef.current = { map, L };
       lGroupRef.current = group;
+      setLiveZoom(map.getZoom());
       setLReady(true);
       onReadyRef.current?.({
         panTo: (lat, lng, z) => {
@@ -207,14 +277,43 @@ export function CivicMapView({
     lTileRef.current = L.tileLayer(url, { maxZoom: 19 }).addTo(map);
   }, [useFallback, lReady, satellite]);
 
-  // Leaflet fallback markers
+  // Leaflet fallback markers & clusters
   useEffect(() => {
     if (!useFallback || !lReady || !lMapRef.current || !lGroupRef.current) return;
-    const { L } = lMapRef.current;
+    const { map, L } = lMapRef.current;
     const group = lGroupRef.current;
     group.clearLayers();
 
-    for (const m of markers) {
+    for (const item of renderedItems) {
+      if (item.kind === 'cluster') {
+        const size = item.count >= 100 ? 54 : item.count >= 10 ? 48 : 42;
+        const fill = item.allResolved ? '#1b6d3b' : '#006874';
+        const label = formatClusterCount(item.count);
+        const icon = L.divIcon({
+          className: '',
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size / 2],
+          html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${fill};color:#fff;border:2.5px solid #fff;box-shadow:0 0 0 6px ${fill}38;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;font-family:Inter,system-ui,sans-serif;">${label}</div>`,
+        });
+        const marker = L.marker([item.lat, item.lng], { icon });
+        if (interactive) {
+          marker.on('click', (e: any) => {
+            L.DomEvent.stopPropagation(e);
+            if (item.markers.length === 1) {
+              const only = item.markers[0];
+              map.flyTo([only.lat, only.lng], 15, { duration: 0.45 });
+              onMarkerClickRef.current?.(only.id);
+              return;
+            }
+            const bounds = L.latLngBounds(item.markers.map((pt) => [pt.lat, pt.lng]));
+            map.fitBounds(bounds.pad(0.25), { maxZoom: 16 });
+          });
+        }
+        marker.addTo(group);
+        continue;
+      }
+
+      const m = item.marker;
       const marker = L.circleMarker([m.lat, m.lng], {
         radius: m.selected ? 11 : 8.5,
         color: '#ffffff',
@@ -230,7 +329,7 @@ export function CivicMapView({
       }
       marker.addTo(group);
     }
-  }, [useFallback, lReady, markers, interactive]);
+  }, [useFallback, lReady, renderedItems, interactive]);
 
   return (
     <div
