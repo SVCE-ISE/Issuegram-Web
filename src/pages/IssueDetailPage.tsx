@@ -362,24 +362,18 @@ export function IssueDetailPage() {
           <div className="px-4 sm:px-0 space-y-5">
             {/* Description */}
             <div
-              className="rounded-3xl p-5"
+              className="rounded-3xl p-5 space-y-4"
               style={{
                 backgroundColor: 'var(--surface-low)',
                 border: '1px solid var(--outline-variant)',
               }}
             >
-              <h2
-                className="text-xs font-semibold uppercase tracking-widest mb-2"
-                style={{ color: 'var(--primary)' }}
-              >
-                Details
-              </h2>
-              <p className="text-base leading-relaxed">
-                {issue.description || 'No additional details provided.'}
-              </p>
+              {issue.description && (
+                <p className="text-base leading-relaxed">{issue.description}</p>
+              )}
 
-              {/* Reporter & Date Footer Pills */}
-              <div className="flex flex-wrap items-center gap-2 pt-4 mt-4" style={{ borderTop: '1px solid var(--outline-variant)' }}>
+              {/* Reporter & Date Pills */}
+              <div className="flex flex-wrap items-center gap-2">
                 <span
                   className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium"
                   style={{

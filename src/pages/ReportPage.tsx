@@ -174,21 +174,12 @@ export function ReportPage() {
       style={{ paddingInline: 'var(--page-gutter)' }}
     >
       <header>
-        <p
-          className="text-xs font-semibold uppercase tracking-widest"
-          style={{ color: 'var(--primary)' }}
-        >
-          New Report
-        </p>
         <h1
-          className="font-bold tracking-tight mt-0.5"
+          className="font-bold tracking-tight"
           style={{ fontSize: 'var(--text-page-title)' }}
         >
-          Report a Civic Issue
+          New Report
         </h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--on-surface-variant)' }}>
-          Attach a photo, pin the exact spot on the map, and describe what needs fixing.
-        </p>
       </header>
 
       {/* Adaptive 2-Column Studio Form on Desktop (>=1024px), single-column on Mobile/Tablet */}
@@ -245,10 +236,7 @@ export function ReportPage() {
                     <ImagePlus className="h-6 w-6" aria-hidden="true" />
                   </span>
                   <p className="text-sm font-semibold">
-                    {compressing ? 'Optimizing photo…' : 'Take a photo or choose from device'}
-                  </p>
-                  <p className="text-xs max-w-xs" style={{ color: 'var(--on-surface-variant)' }}>
-                    Automatically compressed for fast cross-device sync
+                    {compressing ? 'Optimizing…' : 'Add photo'}
                   </p>
                 </div>
               )}

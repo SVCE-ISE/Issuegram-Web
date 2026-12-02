@@ -3,9 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import {
   ChevronRight,
   Crosshair,
-  ExternalLink,
   Layers,
-  MapPin,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
@@ -13,7 +11,6 @@ import {
 } from 'lucide-react';
 import { useData } from '../contexts/DataContext';
 import { CivicMapView, type MapMarkerSpec } from '../components/CivicMapView';
-import { formatEventTime } from '../lib/utils';
 import { STATUS_LABELS } from '../types/models';
 
 export function MapPage() {
@@ -67,7 +64,7 @@ export function MapPage() {
         id: issue.ticketId,
         lat: issue.latitude,
         lng: issue.longitude,
-        title: `#${issue.ticketId} — ${issue.title}`,
+        title: issue.title,
         color: issue.status === 'Resolved' ? '#1b6d3b' : '#006874',
         selected: issue.ticketId === selectedId,
       })),
@@ -110,37 +107,58 @@ export function MapPage() {
 
   return (
     <div className="mobile-map-frame flex overflow-hidden">
-      {/* Desktop Adaptive Side List Panel (>= 1024px) */}
+      {/* Desktop Minimal Side List (>= 1024px) */}
       {panelOpen && (
         <aside
-          aria-label="Map issue explorer"
-          className="hidden lg:flex lg:flex-col w-[340px] xl:w-[376px] shrink-0 h-full"
+          aria-label="Map issues"
+          className="hidden lg:flex lg:flex-col w-[320px] xl:w-[350px] shrink-0 h-full"
           style={{
             backgroundColor: 'var(--surface)',
             borderInlineEnd: '1px solid var(--outline-variant)',
           }}
         >
           <div
-            className="p-4 space-y-3"
+            className="p-3.5 space-y-2.5"
             style={{ borderBottom: '1px solid var(--outline-variant)' }}
           >
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p
-                  className="text-[11px] font-semibold uppercase tracking-widest"
-                  style={{ color: 'var(--primary)' }}
-                >
-                  Civic Map
-                </p>
-                <h1 className="text-lg font-bold tracking-tight">Nearby Reports</h1>
+            <div className="flex items-center gap-2">
+              <div
+                className="flex-1 flex items-center gap-2 rounded-full px-3 h-9"
+                style={{
+                  backgroundColor: 'var(--surface-low)',
+                  border: '1px solid var(--outline-variant)',
+                }}
+              >
+                <Search className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--on-surface-variant)' }} aria-hidden="true" />
+                <label htmlFor="map-side-search" className="visually-hidden">
+                  Search map
+                </label>
+                <input
+                  id="map-side-search"
+                  type="search"
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder="Search…"
+                  className="w-full bg-transparent outline-none text-xs"
+                />
+                {searchText && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchText('')}
+                    aria-label="Clear"
+                    className="p-0.5 cursor-pointer"
+                    style={{ color: 'var(--on-surface-variant)' }}
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
               </div>
 
               <button
                 type="button"
                 onClick={() => setPanelOpen(false)}
-                aria-label="Collapse issue list"
-                title="Full-screen map"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer"
+                aria-label="Hide list"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full cursor-pointer"
                 style={{
                   backgroundColor: 'var(--surface-low)',
                   color: 'var(--on-surface-variant)',
@@ -148,38 +166,6 @@ export function MapPage() {
               >
                 <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
               </button>
-            </div>
-
-            <div
-              className="flex items-center gap-2 rounded-full px-3.5 h-10"
-              style={{
-                backgroundColor: 'var(--surface-low)',
-                border: '1px solid var(--outline-variant)',
-              }}
-            >
-              <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--on-surface-variant)' }} aria-hidden="true" />
-              <label htmlFor="map-side-search" className="visually-hidden">
-                Filter map issues
-              </label>
-              <input
-                id="map-side-search"
-                type="search"
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Search title, area, #IG-…"
-                className="w-full bg-transparent outline-none text-xs"
-              />
-              {searchText && (
-                <button
-                  type="button"
-                  onClick={() => setSearchText('')}
-                  aria-label="Clear filter"
-                  className="p-0.5 cursor-pointer"
-                  style={{ color: 'var(--on-surface-variant)' }}
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              )}
             </div>
 
             <div className="chip-row">
@@ -214,12 +200,9 @@ export function MapPage() {
 
           <div className="scroll-pane flex-1 p-3 space-y-2">
             {filteredIssues.length === 0 ? (
-              <div className="py-12 px-4 text-center space-y-1">
-                <p className="text-sm font-semibold">No matching issues</p>
-                <p className="text-xs" style={{ color: 'var(--on-surface-variant)' }}>
-                  Try switching filters or clearing the search box.
-                </p>
-              </div>
+              <p className="py-10 text-center text-xs" style={{ color: 'var(--on-surface-variant)' }}>
+                No reports
+              </p>
             ) : (
               filteredIssues.map((issue) => {
                 const isSelected = issue.ticketId === selectedId;
@@ -227,19 +210,19 @@ export function MapPage() {
                 return (
                   <div
                     key={issue.ticketId}
-                    className="rounded-2xl p-2.5 transition-colors"
+                    className="flex items-center gap-2.5 rounded-2xl p-2 transition-colors"
                     style={{
                       backgroundColor: isSelected ? 'var(--secondary-container)' : 'var(--surface-low)',
-                      border: `1px solid ${isSelected ? 'var(--primary)' : 'var(--outline-variant)'}`,
+                      border: `1px solid ${isSelected ? 'var(--primary)' : 'transparent'}`,
                     }}
                   >
                     <button
                       type="button"
                       onClick={() => handleSelectIssue(issue.ticketId)}
-                      className="w-full flex items-center gap-3 text-start cursor-pointer"
+                      className="flex items-center gap-2.5 flex-1 min-w-0 text-start cursor-pointer"
                     >
                       <div
-                        className="h-14 w-14 rounded-xl overflow-hidden shrink-0"
+                        className="h-12 w-12 rounded-xl overflow-hidden shrink-0"
                         style={{ backgroundColor: 'var(--surface-high)' }}
                       >
                         {issue.photoUri ? (
@@ -249,49 +232,32 @@ export function MapPage() {
                             loading="lazy"
                             className="h-full w-full object-cover"
                           />
-                        ) : (
-                          <div className="h-full w-full flex items-center justify-center text-[10px]">
-                            No photo
-                          </div>
-                        )}
+                        ) : null}
                       </div>
 
                       <div className="flex-1 min-w-0 space-y-0.5">
-                        <div className="flex items-center gap-1.5 text-[11px] font-medium">
+                        <p className="text-sm font-medium truncate">{issue.title}</p>
+                        <p
+                          className="flex items-center gap-1.5 text-xs truncate"
+                          style={{ color: 'var(--on-surface-variant)' }}
+                        >
                           <span
                             className="h-1.5 w-1.5 rounded-full shrink-0"
                             style={{ backgroundColor: isResolved ? 'var(--positive)' : 'var(--primary)' }}
                           />
-                          <span className="truncate" style={{ color: 'var(--on-surface-variant)' }}>
-                            {STATUS_LABELS[issue.status]} · {issue.category}
-                          </span>
-                        </div>
-                        <p className="text-sm font-semibold truncate">{issue.title}</p>
-                        <p
-                          className="flex items-center gap-1 text-xs truncate"
-                          style={{ color: 'var(--on-surface-variant)' }}
-                        >
-                          <MapPin className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
-                          <span className="truncate">{issue.locationName || 'Pinned location'}</span>
+                          <span className="truncate">{STATUS_LABELS[issue.status]}</span>
                         </p>
                       </div>
                     </button>
 
-                    {isSelected && (
-                      <div className="pt-2 mt-2 flex items-center justify-between text-xs" style={{ borderTop: '1px solid var(--outline-variant)' }}>
-                        <span style={{ color: 'var(--on-surface-variant)' }}>
-                          #{issue.ticketId} · {formatEventTime(issue.createdAt)}
-                        </span>
-                        <Link
-                          to={`/issue/${encodeURIComponent(issue.ticketId)}`}
-                          className="inline-flex items-center gap-1 font-semibold hover:underline"
-                          style={{ color: 'var(--primary)' }}
-                        >
-                          Details
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                        </Link>
-                      </div>
-                    )}
+                    <Link
+                      to={`/issue/${encodeURIComponent(issue.ticketId)}`}
+                      aria-label={`Open ${issue.title}`}
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                      style={{ color: 'var(--on-surface-variant)' }}
+                    >
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </Link>
                   </div>
                 );
               })
@@ -300,7 +266,7 @@ export function MapPage() {
         </aside>
       )}
 
-      {/* Interactive Map Canvas */}
+      {/* Map Canvas */}
       <div className="relative flex-1 min-w-0 h-full overflow-hidden">
         <CivicMapView
           center={initialView.center}
@@ -321,12 +287,11 @@ export function MapPage() {
         {/* Top Floating Controls */}
         <div className="absolute top-3 inset-x-3 z-[400] flex items-center justify-between gap-2 pointer-events-none">
           <div className="flex items-center gap-1.5 overflow-x-auto pointer-events-auto">
-            {/* Desktop Re-open Panel Pill */}
             {!panelOpen && (
               <button
                 type="button"
                 onClick={() => setPanelOpen(true)}
-                aria-label="Show issue list"
+                aria-label="Show list"
                 className="hidden lg:inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold shadow-sm backdrop-blur-md cursor-pointer"
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--surface) 94%, transparent)',
@@ -335,11 +300,10 @@ export function MapPage() {
                 }}
               >
                 <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
-                List ({filteredIssues.length})
+                {filteredIssues.length}
               </button>
             )}
 
-            {/* Floating Filter Chips (Mobile/Tablet, or Desktop when side panel is collapsed) */}
             <div className={`flex items-center gap-1.5 ${panelOpen ? 'lg:hidden' : ''}`}>
               {filterChips.map((chip) => {
                 const active = filter === chip.id;
@@ -377,7 +341,6 @@ export function MapPage() {
             onClick={() => setSatellite((s) => !s)}
             aria-pressed={satellite}
             aria-label="Toggle satellite view"
-            title={satellite ? 'Switch to street map' : 'Switch to satellite map'}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full shadow-sm backdrop-blur-md pointer-events-auto cursor-pointer"
             style={{
               backgroundColor: satellite
@@ -397,7 +360,7 @@ export function MapPage() {
           onClick={handleLocateMe}
           aria-label="Center on my location"
           className={`absolute right-4 z-[400] inline-flex h-11 w-11 items-center justify-center rounded-full shadow-md transition-all cursor-pointer ${
-            selectedIssue ? 'bottom-36' : 'bottom-7'
+            selectedIssue ? 'bottom-32' : 'bottom-7'
           }`}
           style={{
             backgroundColor: 'var(--surface)',
@@ -408,19 +371,19 @@ export function MapPage() {
           <Crosshair className="h-5 w-5" aria-hidden="true" />
         </button>
 
-        {/* Compact Horizontal Preview Card (lifted clear of Google attribution strip) */}
+        {/* Compact Horizontal Preview Card */}
         {selectedIssue && (
           <div className="absolute bottom-7 inset-x-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-md z-[400]">
             <Link
               to={`/issue/${encodeURIComponent(selectedIssue.ticketId)}`}
-              className="flex items-center gap-3 rounded-[22px] p-3 shadow-lg transition-transform hover:scale-[1.01]"
+              className="flex items-center gap-3 rounded-[22px] p-2.5 shadow-lg transition-transform hover:scale-[1.01]"
               style={{
                 backgroundColor: 'var(--surface-low)',
                 border: '1px solid var(--outline-variant)',
               }}
             >
               <div
-                className="h-[72px] w-[72px] rounded-[14px] overflow-hidden shrink-0"
+                className="h-16 w-16 rounded-[14px] overflow-hidden shrink-0"
                 style={{ backgroundColor: 'var(--surface-high)' }}
               >
                 {selectedIssue.photoUri ? (
@@ -429,18 +392,15 @@ export function MapPage() {
                     alt={selectedIssue.title}
                     className="h-full w-full object-cover"
                   />
-                ) : (
-                  <div
-                    className="h-full w-full flex items-center justify-center text-[10px]"
-                    style={{ color: 'var(--on-surface-variant)' }}
-                  >
-                    No photo
-                  </div>
-                )}
+                ) : null}
               </div>
 
               <div className="flex-1 min-w-0 space-y-0.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium">
+                <p className="text-sm font-semibold truncate">{selectedIssue.title}</p>
+                <p
+                  className="flex items-center gap-1.5 text-xs truncate"
+                  style={{ color: 'var(--on-surface-variant)' }}
+                >
                   <span
                     className="h-1.5 w-1.5 rounded-full shrink-0"
                     style={{
@@ -448,26 +408,9 @@ export function MapPage() {
                         selectedIssue.status === 'Resolved' ? 'var(--positive)' : 'var(--primary)',
                     }}
                   />
-                  <span className="truncate" style={{ color: 'var(--on-surface-variant)' }}>
-                    {STATUS_LABELS[selectedIssue.status]} · {selectedIssue.category}
+                  <span className="truncate">
+                    {STATUS_LABELS[selectedIssue.status]} · {selectedIssue.locationName || selectedIssue.category}
                   </span>
-                </div>
-
-                <p className="text-[15px] font-semibold truncate">{selectedIssue.title}</p>
-
-                <p
-                  className="flex items-center gap-1 text-xs truncate"
-                  style={{ color: 'var(--on-surface-variant)' }}
-                >
-                  <MapPin className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
-                  <span className="truncate">{selectedIssue.locationName || 'Pinned location'}</span>
-                </p>
-
-                <p
-                  className="text-[11px] truncate"
-                  style={{ color: 'var(--on-surface-variant)', opacity: 0.72 }}
-                >
-                  #{selectedIssue.ticketId} · {formatEventTime(selectedIssue.createdAt)}
                 </p>
               </div>
 

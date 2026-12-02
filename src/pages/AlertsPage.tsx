@@ -80,21 +80,13 @@ export function AlertsPage() {
         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
       </button>
 
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p
-            className="text-xs font-semibold uppercase tracking-widest"
-            style={{ color: 'var(--primary)' }}
-          >
-            Activity
-          </p>
-          <h1
-            className="font-bold tracking-tight mt-0.5"
-            style={{ fontSize: 'var(--text-page-title)' }}
-          >
-            Alerts
-          </h1>
-        </div>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1
+          className="font-bold tracking-tight"
+          style={{ fontSize: 'var(--text-page-title)' }}
+        >
+          Alerts
+        </h1>
 
         {notifications.length > 0 && (
           <div className="flex items-center gap-2">

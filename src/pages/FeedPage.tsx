@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, BookOpen, MapPin, Plus, Search, ThumbsUp, X } from 'lucide-react';
+import { Bell, BookOpen, Plus, Search, ThumbsUp, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
 import { toggleIssueLike } from '../lib/firestore';
-import { formatRelativeTime } from '../lib/utils';
 import { IssuegramWordmark } from '../components/IssuegramWordmark';
 import { STATUS_LABELS, type Issue } from '../types/models';
 
@@ -59,16 +58,16 @@ export function FeedPage() {
 
   return (
     <div
-      className="max-w-[1440px] mx-auto pt-3 md:pt-6 pb-6 space-y-4 md:space-y-6"
+      className="max-w-[1440px] mx-auto pt-3 md:pt-5 pb-6 space-y-4 md:space-y-5"
       style={{ paddingInline: 'var(--page-gutter)' }}
     >
-      {/* Mobile Compact Header (matches Android Top App Bar) */}
+      {/* Mobile Compact Header */}
       <header className="flex md:hidden items-center justify-between min-h-14 gap-2">
         <div className="flex items-center gap-2">
           <Link
             to="/alerts"
             aria-label="Alerts"
-            className="relative inline-flex h-11 w-11 items-center justify-center rounded-full transition-opacity hover:opacity-90"
+            className="relative inline-flex h-11 w-11 items-center justify-center rounded-full"
             style={{
               backgroundColor: 'var(--surface-high)',
               color: 'var(--on-surface)',
@@ -124,27 +123,41 @@ export function FeedPage() {
         </Link>
       </header>
 
-      {/* Tablet / Desktop Adaptive Header */}
-      <header className="hidden md:flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p
-            className="text-xs font-semibold uppercase tracking-widest"
-            style={{ color: 'var(--primary)' }}
-          >
-            Community Feed
-          </p>
-          <h1
-            className="font-bold tracking-tight mt-0.5"
-            style={{ fontSize: 'var(--text-page-title)' }}
-          >
-            Civic Reports
-          </h1>
+      {/* Desktop Minimalist Toolbar (Filter Chips + Search + New Report) */}
+      <div className="hidden md:flex flex-wrap items-center justify-between gap-3">
+        <div className="chip-row items-center">
+          {filterChips.map((chip) => {
+            const active = statusFilter === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setStatusFilter(chip.id)}
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer"
+                style={{
+                  backgroundColor: active ? 'var(--primary)' : 'var(--surface-low)',
+                  color: active ? 'var(--on-primary)' : 'var(--on-surface)',
+                  border: `1px solid ${active ? 'var(--primary)' : 'var(--outline-variant)'}`,
+                }}
+              >
+                {'dot' in chip && (
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: active ? 'var(--on-primary)' : chip.dot }}
+                    aria-hidden="true"
+                  />
+                )}
+                {chip.label}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex items-center gap-3 flex-1 justify-end max-w-xl">
-          <search className="flex-1 max-w-sm">
+        <div className="flex items-center gap-2.5 flex-1 justify-end max-w-md">
+          <search className="flex-1 max-w-xs">
             <div
-              className="flex items-center gap-2.5 rounded-full px-4 h-11 transition-colors"
+              className="flex items-center gap-2 rounded-full px-3.5 h-10"
               style={{
                 backgroundColor: 'var(--surface-low)',
                 border: '1px solid var(--outline-variant)',
@@ -152,14 +165,14 @@ export function FeedPage() {
             >
               <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--on-surface-variant)' }} aria-hidden="true" />
               <label htmlFor="desktop-feed-search" className="visually-hidden">
-                Search civic issues
+                Search
               </label>
               <input
                 id="desktop-feed-search"
                 type="search"
                 value={queryText}
                 onChange={(e) => setQueryText(e.target.value)}
-                placeholder="Search reports, locations, #IG-…"
+                placeholder="Search…"
                 autoCorrect="off"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -170,7 +183,7 @@ export function FeedPage() {
                   type="button"
                   onClick={() => setQueryText('')}
                   aria-label="Clear search"
-                  className="p-1 cursor-pointer"
+                  className="p-0.5 cursor-pointer"
                   style={{ color: 'var(--on-surface-variant)' }}
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
@@ -181,23 +194,23 @@ export function FeedPage() {
 
           <Link
             to="/report"
-            className="inline-flex items-center gap-2 rounded-full px-4 h-11 text-sm font-semibold shrink-0 transition-opacity hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-full px-4 h-10 text-xs font-semibold shrink-0 transition-opacity hover:opacity-90"
             style={{
               backgroundColor: 'var(--primary)',
               color: 'var(--on-primary)',
             }}
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Report Issue</span>
+            <span>Report</span>
           </Link>
         </div>
-      </header>
+      </div>
 
       {/* Mobile Collapsible Search */}
       {searchOpen && (
         <search className="md:hidden block">
           <div
-            className="flex items-center gap-2.5 rounded-full px-4 h-12"
+            className="flex items-center gap-2.5 rounded-full px-4 h-11"
             style={{
               backgroundColor: 'var(--surface-high)',
               border: '1px solid var(--outline-variant)',
@@ -205,14 +218,14 @@ export function FeedPage() {
           >
             <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--on-surface-variant)' }} aria-hidden="true" />
             <label htmlFor="feed-search" className="visually-hidden">
-              Search civic issues
+              Search
             </label>
             <input
               id="feed-search"
               type="search"
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
-              placeholder="Search reports, locations, or #IG-…"
+              placeholder="Search…"
               autoFocus
               autoCorrect="off"
               autoCapitalize="none"
@@ -234,36 +247,6 @@ export function FeedPage() {
         </search>
       )}
 
-      {/* Adaptive Status Filter Pills */}
-      <div className="chip-row items-center">
-        {filterChips.map((chip) => {
-          const active = statusFilter === chip.id;
-          return (
-            <button
-              key={chip.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setStatusFilter(chip.id)}
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer"
-              style={{
-                backgroundColor: active ? 'var(--primary)' : 'var(--surface-low)',
-                color: active ? 'var(--on-primary)' : 'var(--on-surface)',
-                border: `1px solid ${active ? 'var(--primary)' : 'var(--outline-variant)'}`,
-              }}
-            >
-              {'dot' in chip && (
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: active ? 'var(--on-primary)' : chip.dot }}
-                  aria-hidden="true"
-                />
-              )}
-              {chip.label}
-            </button>
-          );
-        })}
-      </div>
-
       {issuesError && (
         <div
           role="alert"
@@ -274,21 +257,18 @@ export function FeedPage() {
         </div>
       )}
 
-      {/* Adaptive Auto-Fill Card Grid */}
+      {/* Adaptive Photo-First Card Grid */}
       {issuesLoading && issues.length === 0 ? (
         <div className="adaptive-feed-grid">
           {[1, 2, 3].map((n) => (
             <div
               key={n}
               className="rounded-[28px] overflow-hidden animate-pulse"
-              style={{
-                backgroundColor: 'var(--surface-low)',
-                border: '1px solid var(--outline-variant)',
-              }}
+              style={{ backgroundColor: 'var(--surface-low)' }}
             >
               <div className="aspect-[4/3]" style={{ backgroundColor: 'var(--surface-high)' }} />
               <div className="p-4 space-y-3">
-                <div className="h-6 w-3/4 rounded" style={{ backgroundColor: 'var(--surface-high)' }} />
+                <div className="h-5 w-3/4 rounded" style={{ backgroundColor: 'var(--surface-high)' }} />
                 <div className="h-4 w-1/2 rounded" style={{ backgroundColor: 'var(--surface-high)' }} />
               </div>
             </div>
@@ -296,18 +276,10 @@ export function FeedPage() {
         </div>
       ) : filtered.length === 0 ? (
         <div
-          className="rounded-[28px] py-20 px-6 text-center space-y-2.5"
-          style={{
-            backgroundColor: 'var(--surface-low)',
-            border: '1px solid var(--outline-variant)',
-          }}
+          className="rounded-[28px] py-16 px-6 text-center space-y-2"
+          style={{ backgroundColor: 'var(--surface-low)' }}
         >
-          <p className="text-base font-semibold">No reports found</p>
-          <p className="text-sm max-w-xs mx-auto" style={{ color: 'var(--on-surface-variant)' }}>
-            {issues.length === 0
-              ? 'Civic issues reported in your community will appear here.'
-              : 'Try adjusting your search query or status filter.'}
-          </p>
+          <p className="text-sm font-semibold">No reports</p>
           {(queryText || statusFilter !== 'all') && (
             <button
               type="button"
@@ -315,13 +287,13 @@ export function FeedPage() {
                 setQueryText('');
                 setStatusFilter('all');
               }}
-              className="mt-2 inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
               style={{
                 backgroundColor: 'var(--secondary-container)',
                 color: 'var(--on-secondary-container)',
               }}
             >
-              Reset filters
+              Reset
             </button>
           )}
         </div>
@@ -330,16 +302,13 @@ export function FeedPage() {
           {filtered.map((issue, index) => {
             const isLiked = Boolean(profile && issue.confirmedUserIds.includes(profile.id));
             const isResolved = issue.status === 'Resolved';
-            const captionText = issue.description.trim() || issue.locationName;
+            const subtitle = issue.description.trim() || issue.locationName;
 
             return (
               <article
                 key={issue.ticketId}
                 className="issue-card group rounded-[28px] overflow-hidden flex flex-col"
-                style={{
-                  backgroundColor: 'var(--surface-low)',
-                  border: '1px solid var(--outline-variant)',
-                }}
+                style={{ backgroundColor: 'var(--surface-low)' }}
               >
                 <div
                   className="relative aspect-[4/3] overflow-hidden"
@@ -358,13 +327,12 @@ export function FeedPage() {
                       className="h-full w-full flex items-center justify-center text-xs"
                       style={{ color: 'var(--on-surface-variant)' }}
                     >
-                      No photo attached
+                      No photo
                     </div>
                   )}
 
-                  {/* Subtle Status Pill */}
                   <span
-                    className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold backdrop-blur-md shadow-sm"
+                    className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold backdrop-blur-md"
                     style={{
                       backgroundColor: isResolved
                         ? 'color-mix(in srgb, var(--positive-container) 92%, transparent)'
@@ -381,19 +349,9 @@ export function FeedPage() {
                   </span>
                 </div>
 
-                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
-                  <div className="space-y-2">
-                    <div
-                      className="flex items-center justify-between gap-2 text-[11px] font-medium"
-                      style={{ color: 'var(--on-surface-variant)' }}
-                    >
-                      <span className="truncate">
-                        #{issue.ticketId} · {issue.category}
-                      </span>
-                      <span className="shrink-0">{formatRelativeTime(issue.createdAt)}</span>
-                    </div>
-
-                    <h2 className="issue-card-title font-medium line-clamp-2">
+                <div className="p-4 flex-1 flex flex-col justify-between gap-3.5">
+                  <div className="space-y-1">
+                    <h2 className="issue-card-title font-normal line-clamp-2">
                       <Link
                         to={`/issue/${encodeURIComponent(issue.ticketId)}`}
                         className="card-link hover:underline"
@@ -402,36 +360,26 @@ export function FeedPage() {
                       </Link>
                     </h2>
 
-                    {captionText && (
+                    {subtitle && (
                       <p
-                        className="text-sm line-clamp-2"
+                        className="text-sm truncate"
                         style={{ color: 'var(--on-surface-variant)' }}
                       >
-                        {captionText}
-                      </p>
-                    )}
-
-                    {issue.locationName && (
-                      <p
-                        className="flex items-center gap-1 text-xs truncate pt-0.5"
-                        style={{ color: 'var(--on-surface-variant)', opacity: 0.8 }}
-                      >
-                        <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{issue.locationName}</span>
+                        {subtitle}
                       </p>
                     )}
                   </div>
 
-                  <footer className="flex items-center justify-between gap-3 pt-1">
+                  <footer className="flex items-center justify-between gap-3">
                     <span
-                      className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-medium"
+                      className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium"
                       style={{
                         backgroundColor: 'var(--secondary-container)',
                         color: 'var(--on-secondary-container)',
                       }}
                     >
-                      <BookOpen className="h-4 w-4" aria-hidden="true" />
-                      <span>View report</span>
+                      <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>View</span>
                     </span>
 
                     <button

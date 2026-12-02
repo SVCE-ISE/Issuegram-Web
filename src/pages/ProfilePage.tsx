@@ -204,22 +204,6 @@ export function ProfilePage() {
         <h1 className="text-base font-semibold">Profile</h1>
       </div>
 
-      {/* Tablet/Desktop Header */}
-      <header className="hidden md:block">
-        <p
-          className="text-xs font-semibold uppercase tracking-widest"
-          style={{ color: 'var(--primary)' }}
-        >
-          Account
-        </p>
-        <h1
-          className="font-bold tracking-tight mt-0.5"
-          style={{ fontSize: 'var(--text-page-title)' }}
-        >
-          Profile &amp; Settings
-        </h1>
-      </header>
-
       {errorMsg && (
         <div
           role="alert"
