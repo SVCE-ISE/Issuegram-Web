@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Bell, BellOff, LogIn, MessageSquare, CheckCircle2 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Bell, BellOff, LogIn, MessageSquare, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
 import {
@@ -24,6 +24,7 @@ function bucketFor(iso: string): 'Today' | 'Yesterday' | 'Earlier' {
 }
 
 export function AlertsPage() {
+  const navigate = useNavigate();
   const { profile, signInWithGoogle } = useAuth();
   const { notifications, notificationsLoading, unreadCount } = useData();
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
@@ -97,7 +98,17 @@ export function AlertsPage() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-4 space-y-5">
+      <button
+        type="button"
+        onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+        aria-label="Back"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer"
+        style={{ backgroundColor: 'var(--surface-high)', color: 'var(--on-surface)' }}
+      >
+        <ArrowLeft className="h-5 w-5" />
+      </button>
+
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p

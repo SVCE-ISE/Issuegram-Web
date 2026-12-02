@@ -1,9 +1,10 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
+import { lazy, Suspense, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { DataProvider } from './contexts/DataContext';
 import { AppShell } from './components/AppShell';
 import { FeedPage } from './pages/FeedPage';
+import { LoginPage } from './pages/LoginPage';
 
 const MapPage = lazy(() => import('./pages/MapPage').then((m) => ({ default: m.MapPage })));
 const ReportPage = lazy(() => import('./pages/ReportPage').then((m) => ({ default: m.ReportPage })));
@@ -24,25 +25,46 @@ function PageFallback() {
   );
 }
 
+function AppContent() {
+  const { firebaseUser, loading } = useAuth();
+  const location = useLocation();
+  const [guestMode, setGuestMode] = useState(false);
+
+  // Allow direct shareable links to /issue/:ticketId even while signed out
+  const isPublicDeepLink = location.pathname.startsWith('/issue/');
+
+  if (loading) {
+    return <PageFallback />;
+  }
+
+  if (!firebaseUser && !guestMode && !isPublicDeepLink) {
+    return <LoginPage onContinueAsGuest={() => setGuestMode(true)} />;
+  }
+
+  return (
+    <DataProvider>
+      <AppShell>
+        <Suspense fallback={<PageFallback />}>
+          <Routes>
+            <Route path="/" element={<FeedPage />} />
+            <Route path="/map" element={<MapPage />} />
+            <Route path="/report" element={<ReportPage />} />
+            <Route path="/issue/:ticketId" element={<IssueDetailPage />} />
+            <Route path="/alerts" element={<AlertsPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </AppShell>
+    </DataProvider>
+  );
+}
+
 export function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <DataProvider>
-          <AppShell>
-            <Suspense fallback={<PageFallback />}>
-              <Routes>
-                <Route path="/" element={<FeedPage />} />
-                <Route path="/map" element={<MapPage />} />
-                <Route path="/report" element={<ReportPage />} />
-                <Route path="/issue/:ticketId" element={<IssueDetailPage />} />
-                <Route path="/alerts" element={<AlertsPage />} />
-                <Route path="/profile" element={<ProfilePage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </Suspense>
-          </AppShell>
-        </DataProvider>
+        <AppContent />
       </AuthProvider>
     </BrowserRouter>
   );

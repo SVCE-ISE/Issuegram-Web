@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import L from 'leaflet';
 import {
   ArrowLeft,
   ArrowUp,
@@ -22,6 +21,7 @@ import {
   subscribeReplies,
   toggleIssueLike,
 } from '../lib/firestore';
+import { isResolvedDarkScheme, loadGoogleMaps } from '../lib/googleMaps';
 import {
   formatDateOnly,
   formatEventTime,
@@ -121,28 +121,34 @@ function MiniMapPreview({ lat, lng }: { lat: number; lng: number }) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const map = L.map(el, {
-      center: [lat, lng],
-      zoom: 15,
-      zoomControl: false,
-      attributionControl: false,
-      dragging: false,
-      scrollWheelZoom: false,
-      doubleClickZoom: false,
-      touchZoom: false,
-    });
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
-    L.circleMarker([lat, lng], {
-      radius: 8,
-      color: '#ffffff',
-      weight: 3,
-      fillColor: '#a8330f',
-      fillOpacity: 1,
-    }).addTo(map);
+    let cancelled = false;
+    loadGoogleMaps()
+      .then((gmaps) => {
+        if (cancelled || !containerRef.current) return;
+        const map = new gmaps.Map(containerRef.current, {
+          center: { lat, lng },
+          zoom: 15,
+          disableDefaultUI: true,
+          gestureHandling: 'none',
+          clickableIcons: false,
+          colorScheme: isResolvedDarkScheme() ? 'DARK' : 'LIGHT',
+        });
+        new gmaps.Marker({
+          position: { lat, lng },
+          map,
+          icon: {
+            path: gmaps.SymbolPath.CIRCLE,
+            scale: 9,
+            fillColor: '#006874',
+            fillOpacity: 1,
+            strokeColor: '#ffffff',
+            strokeWeight: 3,
+          },
+        });
+      })
+      .catch(() => {});
     return () => {
-      map.remove();
+      cancelled = true;
     };
   }, [lat, lng]);
 
@@ -722,25 +728,30 @@ export function IssueDetailPage() {
           )}
         </section>
 
-        {/* Mini Map Preview */}
-        <Link
-          to={`/map?lat=${issue.latitude}&lng=${issue.longitude}&ticket=${encodeURIComponent(issue.ticketId)}`}
-          className="block relative rounded-3xl overflow-hidden aspect-[16/9]"
+        {/* Mini Map Preview with full-area clickable link overlay */}
+        <div
+          className="relative rounded-3xl overflow-hidden aspect-[16/9]"
           style={{ border: '1px solid var(--outline-variant)' }}
         >
           <MiniMapPreview lat={issue.latitude} lng={issue.longitude} />
-          <span
-            className="absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm"
-            style={{
-              backgroundColor: 'var(--surface)',
-              color: 'var(--primary)',
-              border: '1px solid var(--outline-variant)',
-            }}
+          <Link
+            to={`/map?lat=${issue.latitude}&lng=${issue.longitude}&ticket=${encodeURIComponent(issue.ticketId)}`}
+            aria-label="Open issue location on full map"
+            className="absolute inset-0 z-10 flex items-end justify-end p-3"
           >
-            Open on map
-            <ExternalLink className="h-3.5 w-3.5" />
-          </span>
-        </Link>
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm"
+              style={{
+                backgroundColor: 'var(--surface)',
+                color: 'var(--primary)',
+                border: '1px solid var(--outline-variant)',
+              }}
+            >
+              Open on map
+              <ExternalLink className="h-3.5 w-3.5" />
+            </span>
+          </Link>
+        </div>
 
         {/* Address Card */}
         <div

@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
+  ArrowLeft,
   Camera,
   Check,
   CheckCircle2,
@@ -27,6 +28,7 @@ import { AdminPanelDialog } from '../components/AdminPanelDialog';
 import { ModalDialog } from '../components/ModalDialog';
 
 export function ProfilePage() {
+  const navigate = useNavigate();
   const {
     profile,
     canOpenAdminPanel,
@@ -217,7 +219,20 @@ export function ProfilePage() {
   ];
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-4 space-y-6">
+      <div className="relative flex items-center justify-center h-11">
+        <button
+          type="button"
+          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+          aria-label="Back"
+          className="absolute left-0 inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer"
+          style={{ backgroundColor: 'var(--surface-high)', color: 'var(--on-surface)' }}
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <h1 className="text-base font-semibold">Profile</h1>
+      </div>
+
       {/* Avatar & Identity Header */}
       <div className="flex flex-col items-center text-center space-y-2.5">
         <input

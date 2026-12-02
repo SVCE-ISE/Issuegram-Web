@@ -1,8 +1,9 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import L from 'leaflet';
 import { ChevronRight, Crosshair, Layers, MapPin } from 'lucide-react';
 import { useData } from '../contexts/DataContext';
+import { isResolvedDarkScheme, loadGoogleMaps, onGoogleMapsAuthFailure } from '../lib/googleMaps';
 import { formatEventTime } from '../lib/utils';
 import { STATUS_LABELS } from '../types/models';
 
@@ -12,11 +13,12 @@ export function MapPage() {
   const [filter, setFilter] = useState<'all' | 'active' | 'resolved'>('all');
   const [satellite, setSatellite] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get('ticket'));
+  const [mapError, setMapError] = useState<string | null>(null);
+  const [mapsReady, setMapsReady] = useState(false);
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const tileLayerRef = useRef<L.TileLayer | null>(null);
-  const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const mapRef = useRef<any>(null);
+  const markersRef = useRef<any[]>([]);
 
   const filteredIssues = useMemo(() => {
     return issues.filter((issue) => {
@@ -34,115 +36,150 @@ export function MapPage() {
     [filteredIssues, selectedId],
   );
 
-  // Initialize Leaflet map once
+  // Initialize Google Maps once
   useEffect(() => {
-    const el = mapContainerRef.current;
-    if (!el || mapRef.current) return;
-
-    const paramLat = Number(searchParams.get('lat'));
-    const paramLng = Number(searchParams.get('lng'));
-    const hasParamCoords = Number.isFinite(paramLat) && Number.isFinite(paramLng) && paramLat !== 0;
-
-    const initialCenter: [number, number] = hasParamCoords
-      ? [paramLat, paramLng]
-      : issues.length > 0
-        ? [issues[0].latitude, issues[0].longitude]
-        : [13.0827, 80.2707];
-
-    const map = L.map(el, {
-      center: initialCenter,
-      zoom: hasParamCoords ? 16 : 13,
-      zoomControl: false,
+    let cancelled = false;
+    const unsubAuthFail = onGoogleMapsAuthFailure(() => {
+      setMapError(
+        'Google Maps key rejected for this web origin. Add http://localhost:5173/* (and your Hosting URL) under HTTP referrers in Google Cloud Console.',
+      );
     });
 
-    map.on('click', () => setSelectedId(null));
+    loadGoogleMaps()
+      .then((gmaps) => {
+        if (cancelled || !mapContainerRef.current || mapRef.current) return;
 
-    const markersGroup = L.layerGroup().addTo(map);
-    mapRef.current = map;
-    markersLayerRef.current = markersGroup;
+        const paramLat = Number(searchParams.get('lat'));
+        const paramLng = Number(searchParams.get('lng'));
+        const hasParamCoords =
+          Number.isFinite(paramLat) && Number.isFinite(paramLng) && paramLat !== 0;
+
+        const center = hasParamCoords
+          ? { lat: paramLat, lng: paramLng }
+          : issues.length > 0
+            ? { lat: issues[0].latitude, lng: issues[0].longitude }
+            : { lat: 13.0827, lng: 80.2707 };
+
+        const map = new gmaps.Map(mapContainerRef.current, {
+          center,
+          zoom: hasParamCoords ? 16 : 13,
+          disableDefaultUI: true,
+          clickableIcons: false,
+          colorScheme: isResolvedDarkScheme() ? 'DARK' : 'LIGHT',
+          mapTypeId: 'roadmap',
+        });
+
+        map.addListener('click', () => setSelectedId(null));
+        mapRef.current = map;
+        setMapsReady(true);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setMapError(err instanceof Error ? err.message : 'Failed to load Google Maps.');
+        }
+      });
 
     return () => {
-      map.remove();
+      cancelled = true;
+      unsubAuthFail();
+      markersRef.current.forEach((m) => m.setMap(null));
+      markersRef.current = [];
       mapRef.current = null;
-      tileLayerRef.current = null;
-      markersLayerRef.current = null;
     };
   }, []);
 
-  // Swap street / satellite tile layer cleanly
+  // Toggle roadmap vs hybrid satellite
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (tileLayerRef.current) {
-      map.removeLayer(tileLayerRef.current);
-    }
-    const url = satellite
-      ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-      : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-    const attribution = satellite ? 'Tiles &copy; Esri' : '&copy; OpenStreetMap contributors';
-    tileLayerRef.current = L.tileLayer(url, { maxZoom: 19, attribution }).addTo(map);
-  }, [satellite]);
+    if (!mapRef.current) return;
+    mapRef.current.setMapTypeId(satellite ? 'hybrid' : 'roadmap');
+  }, [satellite, mapsReady]);
 
-  // Render markers whenever filtered issues or selection changes
+  // Update Google Maps markers
   useEffect(() => {
-    const group = markersLayerRef.current;
     const map = mapRef.current;
-    if (!group || !map) return;
-    group.clearLayers();
+    const gmaps = window.google?.maps;
+    if (!map || !gmaps || !mapsReady) return;
+
+    markersRef.current.forEach((m) => m.setMap(null));
+    markersRef.current = [];
 
     for (const issue of filteredIssues) {
       const isResolved = issue.status === 'Resolved';
       const isSelected = issue.ticketId === selectedId;
-      const marker = L.circleMarker([issue.latitude, issue.longitude], {
-        radius: isSelected ? 11 : 8,
-        color: '#ffffff',
-        weight: isSelected ? 3.5 : 2.5,
-        fillColor: isResolved ? '#1b6d3b' : '#a8330f',
-        fillOpacity: 0.95,
+
+      const marker = new gmaps.Marker({
+        position: { lat: issue.latitude, lng: issue.longitude },
+        map,
+        title: `#${issue.ticketId} — ${issue.title}`,
+        icon: {
+          path: gmaps.SymbolPath.CIRCLE,
+          scale: isSelected ? 11 : 8.5,
+          fillColor: isResolved ? '#1b6d3b' : '#006874',
+          fillOpacity: 1,
+          strokeColor: '#ffffff',
+          strokeWeight: isSelected ? 3.5 : 2.5,
+        },
+        zIndex: isSelected ? 999 : 10,
       });
 
-      marker.on('click', (e) => {
-        L.DomEvent.stopPropagation(e);
+      marker.addListener('click', () => {
         setSelectedId(issue.ticketId);
-        map.flyTo([issue.latitude, issue.longitude], Math.max(map.getZoom(), 15), {
-          duration: 0.45,
-        });
+        map.panTo({ lat: issue.latitude, lng: issue.longitude });
+        if ((map.getZoom() || 13) < 15) {
+          map.setZoom(15);
+        }
       });
 
-      marker.addTo(group);
+      markersRef.current.push(marker);
     }
-  }, [filteredIssues, selectedId]);
+  }, [filteredIssues, selectedId, mapsReady]);
 
-  // Center on first loaded issue if map started with default fallback
+  // Center on first loaded issue if started at default fallback
   const centeredOnceRef = useRef(false);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || centeredOnceRef.current || issues.length === 0) return;
+    if (!map || !mapsReady || centeredOnceRef.current || issues.length === 0) return;
     if (searchParams.get('lat')) {
       centeredOnceRef.current = true;
       return;
     }
-    map.setView([issues[0].latitude, issues[0].longitude], 13);
+    map.setCenter({ lat: issues[0].latitude, lng: issues[0].longitude });
     centeredOnceRef.current = true;
-  }, [issues, searchParams]);
+  }, [issues, mapsReady, searchParams]);
 
   const handleLocateMe = () => {
     const map = mapRef.current;
     if (!map || !navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        map.flyTo([pos.coords.latitude, pos.coords.longitude], 16, { duration: 0.6 });
+        map.panTo({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        map.setZoom(16);
       },
       () => {},
     );
   };
 
   return (
-    <div className="relative h-full w-full overflow-hidden">
+    <div className="fixed inset-x-0 top-0 bottom-16 md:static md:h-dvh md:w-full overflow-hidden">
       <div ref={mapContainerRef} className="h-full w-full" />
 
+      {mapError && (
+        <div className="absolute inset-x-4 top-16 z-20 max-w-lg mx-auto">
+          <div
+            role="alert"
+            className="rounded-2xl p-4 text-xs shadow-lg"
+            style={{
+              backgroundColor: 'var(--error-container)',
+              color: 'var(--on-error-container)',
+            }}
+          >
+            {mapError}
+          </div>
+        </div>
+      )}
+
       {/* Top Filter Chips & Satellite Toggle */}
-      <div className="absolute top-3 inset-x-3 z-[400] flex items-center justify-between gap-2 pointer-events-none">
+      <div className="absolute top-3 inset-x-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
         <div className="flex items-center gap-1.5 overflow-x-auto pointer-events-auto">
           {(
             [
@@ -182,12 +219,12 @@ export function MapPage() {
           type="button"
           onClick={() => setSatellite((s) => !s)}
           aria-pressed={satellite}
-          aria-label="Toggle satellite layer"
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-sm backdrop-blur-md pointer-events-auto cursor-pointer"
+          aria-label="Toggle satellite view"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full shadow-sm backdrop-blur-md pointer-events-auto cursor-pointer"
           style={{
             backgroundColor: satellite
               ? 'var(--primary-container)'
-              : 'color-mix(in srgb, var(--surface) 92%, transparent)',
+              : 'color-mix(in srgb, var(--surface) 94%, transparent)',
             color: satellite ? 'var(--on-primary-container)' : 'var(--on-surface)',
             border: '1px solid var(--outline-variant)',
           }}
@@ -201,7 +238,7 @@ export function MapPage() {
         type="button"
         onClick={handleLocateMe}
         aria-label="Center on my location"
-        className={`absolute right-4 z-[400] inline-flex h-11 w-11 items-center justify-center rounded-full shadow-md transition-all cursor-pointer ${
+        className={`absolute right-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full shadow-md transition-all cursor-pointer ${
           selectedIssue ? 'bottom-32' : 'bottom-5'
         }`}
         style={{
@@ -213,19 +250,19 @@ export function MapPage() {
         <Crosshair className="h-5 w-5" />
       </button>
 
-      {/* Compact Horizontal Preview Card (matches redesigned Android MapSelectedIssueCard) */}
+      {/* Compact Horizontal Preview Card (matches Android MapSelectedIssueCard) */}
       {selectedIssue && (
-        <div className="absolute bottom-4 inset-x-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-md z-[400]">
+        <div className="absolute bottom-3.5 inset-x-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-md z-10">
           <Link
             to={`/issue/${encodeURIComponent(selectedIssue.ticketId)}`}
-            className="flex items-center gap-3 rounded-3xl p-3 shadow-lg transition-transform hover:scale-[1.01]"
+            className="flex items-center gap-3 rounded-[22px] p-3 shadow-lg transition-transform hover:scale-[1.01]"
             style={{
               backgroundColor: 'var(--surface-low)',
               border: '1px solid var(--outline-variant)',
             }}
           >
             <div
-              className="h-[72px] w-[72px] rounded-2xl overflow-hidden shrink-0"
+              className="h-[72px] w-[72px] rounded-[14px] overflow-hidden shrink-0"
               style={{ backgroundColor: 'var(--surface-high)' }}
             >
               {selectedIssue.photoUri ? (
@@ -258,13 +295,13 @@ export function MapPage() {
                 </span>
               </div>
 
-              <p className="text-sm font-semibold truncate">{selectedIssue.title}</p>
+              <p className="text-[15px] font-semibold truncate">{selectedIssue.title}</p>
 
               <p
                 className="flex items-center gap-1 text-xs truncate"
                 style={{ color: 'var(--on-surface-variant)' }}
               >
-                <MapPin className="h-3 w-3 shrink-0" />
+                <MapPin className="h-3 w-3 shrink-0 opacity-75" />
                 <span className="truncate">{selectedIssue.locationName || 'Pinned location'}</span>
               </p>
 

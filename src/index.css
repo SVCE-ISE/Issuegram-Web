@@ -1,65 +1,64 @@
 @import "tailwindcss";
-@import "leaflet/dist/leaflet.css";
 
-/* Issuegram Expressive Design Tokens — synced with Android Color.kt */
+/* Issuegram Cool-Teal Material 3 Design Tokens (matching Android Dynamic Teal palette) */
 :root {
   color-scheme: light dark;
 
-  /* Raw Light Tokens */
-  --primary-light: #a8330f;
+  /* Light Tokens */
+  --primary-light: #006874;
   --on-primary-light: #ffffff;
-  --primary-container-light: #ffdbcf;
-  --on-primary-container-light: #3b0900;
-  --secondary-light: #2c6765;
+  --primary-container-light: #cbeaf0;
+  --on-primary-container-light: #001f24;
+  --secondary-light: #4a6267;
   --on-secondary-light: #ffffff;
-  --secondary-container-light: #bdeeeb;
-  --on-secondary-container-light: #00201f;
+  --secondary-container-light: #cde7ec;
+  --on-secondary-container-light: #051f23;
   --positive-light: #1b6d3b;
   --positive-container-light: #c3efcf;
   --on-positive-container-light: #00210c;
   --error-light: #ba1a1a;
   --error-container-light: #ffdad6;
   --on-error-container-light: #410002;
-  --surface-light: #fbf6ee;
-  --surface-low-light: #f6efe6;
-  --surface-container-light: #f1e9df;
-  --surface-high-light: #ebe2d6;
-  --surface-highest-light: #e4dacd;
+  --surface-light: #f6fafa;
+  --surface-low-light: #eef5f5;
+  --surface-container-light: #e7f0f1;
+  --surface-high-light: #dfeaeb;
+  --surface-highest-light: #d7e3e5;
   --surface-lowest-light: #ffffff;
-  --on-surface-light: #1f1a16;
-  --on-surface-variant-light: #54463d;
-  --outline-light: #85736a;
-  --outline-variant-light: #d9c7bc;
-  --scrim-light: rgba(20, 12, 8, 0.45);
+  --on-surface-light: #161d1e;
+  --on-surface-variant-light: #3f484a;
+  --outline-light: #6f797b;
+  --outline-variant-light: #bfc8ca;
+  --scrim-light: rgba(11, 17, 18, 0.48);
 
-  /* Raw Dark Tokens */
-  --primary-dark: #ffb59c;
-  --on-primary-dark: #5c1900;
-  --primary-container-dark: #7c2a0e;
-  --on-primary-container-dark: #ffdbcf;
-  --secondary-dark: #97d1ce;
-  --on-secondary-dark: #003735;
-  --secondary-container-dark: #1d4e4c;
-  --on-secondary-container-dark: #bdeeea;
+  /* Dark Tokens */
+  --primary-dark: #82d3de;
+  --on-primary-dark: #00363d;
+  --primary-container-dark: #17525a;
+  --on-primary-container-dark: #d2f4f8;
+  --secondary-dark: #b1cbd0;
+  --on-secondary-dark: #1c3438;
+  --secondary-container-dark: #253b3f;
+  --on-secondary-container-dark: #cde7ec;
   --positive-dark: #7fd9a3;
   --positive-container-dark: #0f4a28;
   --on-positive-container-dark: #c3efcf;
   --error-dark: #ffb4ab;
   --error-container-dark: #93000a;
   --on-error-container-dark: #ffdad6;
-  --surface-dark: #14100e;
-  --surface-low-dark: #1d1714;
-  --surface-container-dark: #241d1a;
-  --surface-high-dark: #2e2521;
-  --surface-highest-dark: #3a302b;
-  --surface-lowest-dark: #0e0a09;
-  --on-surface-dark: #f0e1d9;
-  --on-surface-variant-dark: #c8b5aa;
-  --outline-dark: #a28e85;
-  --outline-variant-dark: #4c3e37;
-  --scrim-dark: rgba(0, 0, 0, 0.65);
+  --surface-dark: #0b1112;
+  --surface-low-dark: #111819;
+  --surface-container-dark: #172022;
+  --surface-high-dark: #1e292b;
+  --surface-highest-dark: #283436;
+  --surface-lowest-dark: #070c0d;
+  --on-surface-dark: #dee3e4;
+  --on-surface-variant-dark: #a6b4b6;
+  --outline-dark: #7a888a;
+  --outline-variant-dark: #2b3739;
+  --scrim-dark: rgba(0, 0, 0, 0.68);
 
-  /* Fallback defaults (light) */
+  /* Fallback defaults */
   --primary: var(--primary-light);
   --on-primary: var(--on-primary-light);
   --primary-container: var(--primary-container-light);
@@ -188,13 +187,12 @@
   }
 }
 
-/* Native Modal Dialog Scroll Containment & Backdrop */
 dialog {
   padding: 0;
   border: none;
   background: transparent;
   color: inherit;
-  max-width: min(92vw, 480px);
+  max-width: min(92vw, 460px);
   width: 100%;
   margin: auto;
 }
@@ -222,7 +220,6 @@ dialog::backdrop {
   white-space: nowrap;
 }
 
-/* Pulsing active status dot respecting reduced motion */
 @keyframes pulse-dot {
   0%,
   100% {
@@ -243,11 +240,4 @@ dialog::backdrop {
   .animate-pulse-dot {
     animation: none;
   }
-}
-
-/* Leaflet overrides to stay cleanly beneath top-layer dialogs and match theme */
-.leaflet-container {
-  font-family: 'Inter', sans-serif;
-  background: var(--surface-container);
-  z-index: 1;
 }
