@@ -23,7 +23,6 @@ import { deleteIssue, editIssue } from '../lib/firestore';
 import { useThemePreference, type ThemePreference } from '../lib/theme';
 import { compressImageToDataUri, formatRelativeTime } from '../lib/utils';
 import { STATUS_LABELS, type Issue } from '../types/models';
-import { AdminPanelDialog } from '../components/AdminPanelDialog';
 import { ModalDialog } from '../components/ModalDialog';
 
 export function ProfilePage() {
@@ -61,7 +60,6 @@ export function ProfilePage() {
   const [deletingIssue, setDeletingIssue] = useState<Issue | null>(null);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
-  const [adminPanelOpen, setAdminPanelOpen] = useState(false);
 
   const avatarInputId = useId();
 
@@ -74,14 +72,16 @@ export function ProfilePage() {
     let open = 0;
     let ack = 0;
     let assigned = 0;
+    let inProgress = 0;
     let resolved = 0;
     for (const issue of issues) {
-      if (issue.status === 'Open' || issue.status === 'Reopened') open++;
-      else if (issue.status === 'Acknowledged') ack++;
-      else if (issue.status === 'Assigned' || issue.status === 'InProgress') assigned++;
+      if (issue.status === 'Open') open++;
+      else if (issue.status === 'Acknowledged' || issue.status === 'Reopened') ack++;
+      else if (issue.status === 'Assigned') assigned++;
+      else if (issue.status === 'InProgress') inProgress++;
       else if (issue.status === 'Resolved') resolved++;
     }
-    return { open, ack, assigned, resolved };
+    return { open, ack, assigned, inProgress, resolved };
   }, [issues]);
 
   if (!profile) return null;
@@ -159,14 +159,16 @@ export function ProfilePage() {
   };
 
   const handleDeleteIssue = async () => {
-    if (!deletingIssue) return;
+    if (!deletingIssue || busy) return;
     const id = deletingIssue.ticketId;
-    setDeletingIssue(null);
     setBusy(true);
+    setModalError(null);
+    setErrorMsg(null);
     try {
       await deleteIssue(id);
+      setDeletingIssue(null);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to delete issue.');
+      setModalError(err instanceof Error ? err.message : 'Failed to delete issue.');
     } finally {
       setBusy(false);
     }
@@ -249,6 +251,7 @@ export function ProfilePage() {
               id={avatarInputId}
               type="file"
               accept="image/*"
+              disabled={busy}
               className="visually-hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -258,7 +261,7 @@ export function ProfilePage() {
             />
             <label
               htmlFor={avatarInputId}
-              className="relative group h-24 w-24 rounded-full overflow-hidden cursor-pointer"
+              className={`relative group h-24 w-24 rounded-full overflow-hidden ${busy ? 'opacity-60 pointer-events-none' : 'cursor-pointer'}`}
               style={{ backgroundColor: 'var(--surface-container)' }}
             >
               {profile.avatarUrl ? (
@@ -362,7 +365,7 @@ export function ProfilePage() {
               {canOpenAdminPanel && (
                 <button
                   type="button"
-                  onClick={() => setAdminPanelOpen(true)}
+                  onClick={() => window.dispatchEvent(new CustomEvent('issuegram:open-admin-panel'))}
                   className="w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-start cursor-pointer transition-colors hover:bg-white/5"
                   style={{ color: 'var(--primary)' }}
                 >
@@ -413,16 +416,17 @@ export function ProfilePage() {
         <div className="flex flex-col gap-5 min-w-0 lg:col-span-8 lg:h-full lg:min-h-0">
           {/* BENTO 4: Metrics Strip */}
           {profile.isAdmin ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 shrink-0">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 shrink-0">
               {[
                 { label: 'Open', count: adminCounts.open, dot: 'var(--error)' },
                 { label: 'Acknowledged', count: adminCounts.ack, dot: 'var(--primary)' },
                 { label: 'Assigned', count: adminCounts.assigned, dot: 'var(--secondary)' },
+                { label: 'In Progress', count: adminCounts.inProgress, dot: 'var(--primary)' },
                 { label: 'Resolved', count: adminCounts.resolved, dot: 'var(--positive)' },
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-[24px] p-5 flex flex-col justify-between gap-3"
+                  className="rounded-[24px] p-4 sm:p-5 flex flex-col justify-between gap-2.5"
                   style={{ backgroundColor: 'var(--surface-low)' }}
                 >
                   <div className="flex items-center gap-2">
@@ -435,7 +439,7 @@ export function ProfilePage() {
                       {stat.label}
                     </span>
                   </div>
-                  <p className="text-3xl font-bold tabular-nums tracking-tight">{stat.count}</p>
+                  <p className="text-2xl xl:text-3xl font-bold tabular-nums tracking-tight">{stat.count}</p>
                 </div>
               ))}
             </div>
@@ -554,18 +558,23 @@ export function ProfilePage() {
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
+                            disabled={busy}
                             onClick={() => openEditIssue(issue)}
                             aria-label={`Edit ${issue.title}`}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-full disabled:opacity-40 cursor-pointer"
                             style={{ color: 'var(--on-surface-variant)' }}
                           >
                             <Edit3 className="h-4 w-4" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
-                            onClick={() => setDeletingIssue(issue)}
+                            disabled={busy}
+                            onClick={() => {
+                              setModalError(null);
+                              setDeletingIssue(issue);
+                            }}
                             aria-label={`Delete ${issue.title}`}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-full cursor-pointer"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-full disabled:opacity-40 cursor-pointer"
                             style={{ color: 'var(--error)' }}
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -748,27 +757,46 @@ export function ProfilePage() {
       {/* Delete Post Dialog */}
       <ModalDialog
         open={Boolean(deletingIssue)}
-        onClose={() => setDeletingIssue(null)}
+        onClose={() => {
+          if (!busy) {
+            setModalError(null);
+            setDeletingIssue(null);
+          }
+        }}
         title="Delete report?"
         subtitle={deletingIssue ? `#${deletingIssue.ticketId} — ${deletingIssue.title}` : undefined}
       >
+        {modalError && (
+          <p
+            role="alert"
+            className="rounded-xl px-3 py-2 text-xs mb-3"
+            style={{ backgroundColor: 'var(--error-container)', color: 'var(--on-error-container)' }}
+          >
+            {modalError}
+          </p>
+        )}
         <div className="flex justify-end gap-2.5 pt-2">
           <button
             type="button"
             autoFocus
-            onClick={() => setDeletingIssue(null)}
-            className="rounded-xl px-4 py-2 text-sm font-medium cursor-pointer"
+            disabled={busy}
+            onClick={() => {
+              setModalError(null);
+              setDeletingIssue(null);
+            }}
+            className="rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-50 cursor-pointer"
             style={{ backgroundColor: 'var(--surface-container)' }}
           >
             Cancel
           </button>
           <button
             type="button"
+            disabled={busy}
             onClick={handleDeleteIssue}
-            className="rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer"
+            className="rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50 cursor-pointer"
             style={{ backgroundColor: 'var(--error)', color: 'var(--on-primary)' }}
           >
-            Delete
+            {busy ? 'Deleting…' : 'Delete'}
           </button>
         </div>
       </ModalDialog>
@@ -796,11 +824,17 @@ export function ProfilePage() {
       <ModalDialog
         open={deleteAccountOpen}
         onClose={() => {
-          setModalError(null);
-          setDeleteAccountOpen(false);
+          if (!busy) {
+            setModalError(null);
+            setDeleteAccountOpen(false);
+          }
         }}
         title="Delete your account?"
-        subtitle="This permanently removes your Issuegram profile and authentication account and signs you out."
+        subtitle={
+          canOpenAdminPanel
+            ? 'Warning: deleting the Owner account permanently forfeits Admin Management Panel access and signs you out.'
+            : 'This permanently removes your Issuegram profile and authentication account and signs you out.'
+        }
       >
         {modalError && (
           <p
@@ -815,11 +849,12 @@ export function ProfilePage() {
           <button
             type="button"
             autoFocus
+            disabled={busy}
             onClick={() => {
               setModalError(null);
               setDeleteAccountOpen(false);
             }}
-            className="rounded-xl px-4 py-2 text-sm font-medium cursor-pointer"
+            className="rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-50 cursor-pointer"
             style={{ backgroundColor: 'var(--surface-container)' }}
           >
             Cancel
@@ -835,14 +870,6 @@ export function ProfilePage() {
           </button>
         </div>
       </ModalDialog>
-
-      {canOpenAdminPanel && (
-        <AdminPanelDialog
-          open={adminPanelOpen}
-          onClose={() => setAdminPanelOpen(false)}
-          defaultUid={profile.id}
-        />
-      )}
     </div>
   );
 }

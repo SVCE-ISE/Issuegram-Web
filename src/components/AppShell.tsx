@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Bell, Camera, Home, Map, Shield } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -15,8 +15,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [adminOpen, setAdminOpen] = useState(false);
 
   const isMapRoute = location.pathname === '/map';
-  const isBentoRoute = location.pathname.startsWith('/issue/') || location.pathname === '/report';
+  const isBentoRoute =
+    location.pathname.startsWith('/issue/') ||
+    location.pathname === '/report' ||
+    location.pathname === '/profile';
   const showMobileBottomNav = TOP_LEVEL_PATHS.has(location.pathname);
+
+  useEffect(() => {
+    if (!canOpenAdminPanel) return;
+    const onOpenAdmin = () => setAdminOpen(true);
+    window.addEventListener('issuegram:open-admin-panel', onOpenAdmin);
+    return () => window.removeEventListener('issuegram:open-admin-panel', onOpenAdmin);
+  }, [canOpenAdminPanel]);
 
   // Matches Android's exact 3 top-level destinations: Feed, Map, Camera/Report
   const primaryTabs = [

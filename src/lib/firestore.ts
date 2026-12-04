@@ -6,6 +6,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
@@ -291,6 +292,22 @@ export async function editIssue(
 
 export async function deleteIssue(ticketId: string): Promise<void> {
   const cleanId = ticketId.replace(/^#/, '').trim();
+  if (!cleanId) return;
+  // Clean up replies subcollection best-effort so deleted issues don't leave orphaned chats
+  try {
+    const repliesSnap = await getDocs(collection(db, 'issues', cleanId, 'replies'));
+    if (!repliesSnap.empty) {
+      for (let i = 0; i < repliesSnap.docs.length; i += BATCH_CHUNK_SIZE) {
+        const batch = writeBatch(db);
+        for (const replyDoc of repliesSnap.docs.slice(i, i + BATCH_CHUNK_SIZE)) {
+          batch.delete(replyDoc.ref);
+        }
+        await batch.commit();
+      }
+    }
+  } catch {
+    // Non-blocking subcollection cleanup (citizen owners may only delete their own replies)
+  }
   await deleteDoc(doc(db, 'issues', cleanId));
 }
 
@@ -308,16 +325,15 @@ export async function advanceIssueStatus(
   const nowIso = new Date().toISOString();
   const targetStep = statusTimelineIndex(targetStatus) + 1;
 
-  const baseMilestones: IssueMilestone[] =
-    issue.milestones.length >= 5
-      ? issue.milestones
-      : [
-          { id: 1, stepOrder: 1, title: 'Issue Reported', actor: issue.authorName, timestamp: issue.createdAt, isCompleted: true },
-          { id: 2, stepOrder: 2, title: 'Acknowledged by Authority', actor: 'Civic Control', timestamp: issue.createdAt, isCompleted: false },
-          { id: 3, stepOrder: 3, title: 'Assigned to Department', actor: 'Public Works', timestamp: issue.createdAt, isCompleted: false },
-          { id: 4, stepOrder: 4, title: 'Work In Progress', actor: 'Field Operations', timestamp: issue.createdAt, isCompleted: false },
-          { id: 5, stepOrder: 5, title: 'Issue Resolved', actor: 'Civic Authority', timestamp: issue.createdAt, isCompleted: false },
-        ];
+  const existingByStep = new Map(issue.milestones.map((m) => [m.stepOrder, m]));
+  const defaultSteps: IssueMilestone[] = [
+    { id: 1, stepOrder: 1, title: 'Issue Reported', actor: issue.authorName, timestamp: issue.createdAt, isCompleted: true },
+    { id: 2, stepOrder: 2, title: 'Acknowledged by Authority', actor: 'Civic Control', timestamp: issue.createdAt, isCompleted: false },
+    { id: 3, stepOrder: 3, title: 'Assigned to Department', actor: 'Public Works', timestamp: issue.createdAt, isCompleted: false },
+    { id: 4, stepOrder: 4, title: 'Work In Progress', actor: 'Field Operations', timestamp: issue.createdAt, isCompleted: false },
+    { id: 5, stepOrder: 5, title: 'Issue Resolved', actor: 'Civic Authority', timestamp: issue.createdAt, isCompleted: false },
+  ];
+  const baseMilestones: IssueMilestone[] = defaultSteps.map((step) => existingByStep.get(step.stepOrder) ?? step);
 
   const updatedMilestones = baseMilestones.map((m) => {
     if (m.stepOrder === 1) return { ...m, isCompleted: true, timestamp: issue.createdAt };
@@ -454,8 +470,24 @@ export async function updateUserProfileFields(
   }
 }
 
-export async function setTargetUserAdminStatus(targetUid: string, isAdmin: boolean): Promise<void> {
+const VALID_FIREBASE_UID = /^[A-Za-z0-9_-]{10,128}$/;
+
+export async function setTargetUserAdminStatus(
+  targetUid: string,
+  isAdmin: boolean,
+  currentUid?: string,
+): Promise<void> {
   const clean = targetUid.trim();
-  if (!clean) throw new Error('Enter a valid User UID.');
-  await setDoc(doc(db, 'users', clean), { isAdmin }, { merge: true });
+  if (!clean || !VALID_FIREBASE_UID.test(clean)) {
+    throw new Error('Enter a valid Firebase User UID (letters/numbers only, no spaces or slashes).');
+  }
+  if (!isAdmin && currentUid && clean === currentUid) {
+    throw new Error('You cannot demote your own account.');
+  }
+  const userRef = doc(db, 'users', clean);
+  const existing = await getDoc(userRef);
+  if (!existing.exists() && clean !== currentUid) {
+    throw new Error('No registered user found with that UID. Have them sign in to Issuegram first.');
+  }
+  await setDoc(userRef, { isAdmin }, { merge: true });
 }

@@ -22,6 +22,7 @@ import {
   toggleIssueLike,
 } from '../lib/firestore';
 import { CivicMapView } from '../components/CivicMapView';
+import { ModalDialog } from '../components/ModalDialog';
 import {
   formatDateOnly,
   formatEventTime,
@@ -76,11 +77,16 @@ function formatDayLabel(iso: string): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-function buildChatItems(replies: IssueReply[], viewerIsAdmin: boolean): ChatItem[] {
+function buildChatItems(
+  replies: IssueReply[],
+  currentUserId: string | null,
+  viewerIsAdmin: boolean,
+): ChatItem[] {
   const sorted = [...replies].sort(
     (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
-  const isSideRight = (r: IssueReply) => (viewerIsAdmin ? r.isAdmin : !r.isAdmin);
+  const isSideRight = (r: IssueReply) =>
+    currentUserId ? r.senderId === currentUserId : viewerIsAdmin ? r.isAdmin : !r.isAdmin;
   const sameGroup = (a: IssueReply, b: IssueReply) =>
     isSideRight(a) === isSideRight(b) &&
     a.senderId === b.senderId &&
@@ -120,9 +126,9 @@ function buildTimeline(issue: Issue): Array<{ status: IssueStatus; at: string | 
   const activeIdx = statusTimelineIndex(issue.status);
   return CANONICAL_STATUSES.map((status, idx) => {
     if (idx === 0) return { status, at: completed.get('Open') || issue.createdAt };
+    if (idx > activeIdx) return { status, at: null };
     if (completed.has(status)) return { status, at: completed.get(status) || issue.createdAt };
-    if (idx <= activeIdx) return { status, at: issue.createdAt };
-    return { status, at: null };
+    return { status, at: issue.updatedAt || issue.createdAt };
   });
 }
 
@@ -146,6 +152,7 @@ export function IssueDetailPage() {
 
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [confirmResolveOpen, setConfirmResolveOpen] = useState(false);
 
   const [draft, setDraft] = useState('');
   const [sendingReply, setSendingReply] = useState(false);
@@ -168,6 +175,8 @@ export function IssueDetailPage() {
     setLoading(true);
     setIssue(null);
     setReplies([]);
+    setDraft('');
+    setConfirmResolveOpen(false);
     setShowAllReplies(false);
     setReplyError(null);
     setStatusError(null);
@@ -201,11 +210,15 @@ export function IssueDetailPage() {
 
   useEffect(() => {
     if (!issue || !profile) return;
+    let cancelled = false;
     if (isGenericReporterName(issue.authorName) && issue.reporterId) {
       resolveUserDisplayName(issue.reporterId).then((name) => {
-        if (name) setResolvedReporterName(name);
+        if (!cancelled && name) setResolvedReporterName(name);
       });
     }
+    return () => {
+      cancelled = true;
+    };
   }, [issue, profile]);
 
   const isAdmin = profile?.isAdmin === true;
@@ -215,10 +228,16 @@ export function IssueDetailPage() {
 
   const timeline = useMemo(() => (issue ? buildTimeline(issue) : []), [issue]);
   const activeStepIdx = issue ? statusTimelineIndex(issue.status) : 0;
-  const activeStepTime = timeline[activeStepIdx]?.at ?? issue?.updatedAt ?? issue?.createdAt ?? null;
+  const activeStepTime =
+    issue?.status === 'Reopened'
+      ? issue.updatedAt || issue.createdAt
+      : (timeline[activeStepIdx]?.at ?? issue?.updatedAt ?? issue?.createdAt ?? null);
   const nextStatus = issue ? nextLinearStatus(issue.status) : null;
 
-  const chatItems = useMemo(() => buildChatItems(replies, isAdmin), [replies, isAdmin]);
+  const chatItems = useMemo(
+    () => buildChatItems(replies, profile?.id ?? null, isAdmin),
+    [replies, profile?.id, isAdmin],
+  );
   const hiddenCount = Math.max(0, chatItems.length - CHAT_INITIAL_VISIBLE);
   const visibleChatItems =
     showAllReplies || hiddenCount === 0 ? chatItems : chatItems.slice(-CHAT_INITIAL_VISIBLE);
@@ -579,7 +598,13 @@ export function IssueDetailPage() {
                   <button
                     type="button"
                     disabled={updatingStatus}
-                    onClick={handleAdvanceStatus}
+                    onClick={() => {
+                      if (nextStatus === 'Resolved') {
+                        setConfirmResolveOpen(true);
+                      } else {
+                        handleAdvanceStatus();
+                      }
+                    }}
                     className="w-full h-10 rounded-full text-xs font-semibold transition-opacity hover:opacity-95 disabled:opacity-60 cursor-pointer"
                     style={{
                       backgroundColor: 'var(--primary-container)',
@@ -804,6 +829,42 @@ export function IssueDetailPage() {
           </section>
         </div>
       </div>
+
+      <ModalDialog
+        open={confirmResolveOpen}
+        onClose={() => {
+          if (!updatingStatus) setConfirmResolveOpen(false);
+        }}
+        title="Mark report as Resolved?"
+        subtitle={`#${issue.ticketId} — ${issue.title}`}
+      >
+        <p className="text-sm leading-relaxed" style={{ color: 'var(--on-surface-variant)' }}>
+          Resolving permanently locks this report's timeline and notifies the reporter. This cannot be undone.
+        </p>
+        <div className="flex justify-end gap-2.5 pt-4">
+          <button
+            type="button"
+            disabled={updatingStatus}
+            onClick={() => setConfirmResolveOpen(false)}
+            className="rounded-xl px-4 py-2 text-sm font-medium disabled:opacity-50 cursor-pointer"
+            style={{ backgroundColor: 'var(--surface-container)' }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={updatingStatus}
+            onClick={async () => {
+              await handleAdvanceStatus();
+              setConfirmResolveOpen(false);
+            }}
+            className="rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50 cursor-pointer"
+            style={{ backgroundColor: 'var(--positive)', color: '#ffffff' }}
+          >
+            {updatingStatus ? 'Resolving…' : 'Mark Resolved'}
+          </button>
+        </div>
+      </ModalDialog>
     </div>
   );
 }

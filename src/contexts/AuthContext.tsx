@@ -81,27 +81,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         avatarUrl: fbUser.photoURL,
         isAdmin: false,
       };
-      setProfile(fallbackProfile);
-      setLoading(false);
 
-      unsubProfile = onSnapshot(doc(db, 'users', fbUser.uid), (snap) => {
-        if (!snap.exists()) return;
-        const data = snap.data();
-        setProfile({
-          id: fbUser.uid,
-          displayName:
-            typeof data.displayName === 'string' && data.displayName.trim()
-              ? data.displayName.trim()
-              : fallbackProfile.displayName,
-          username:
-            typeof data.username === 'string' && data.username.trim()
-              ? data.username.trim()
-              : fallbackProfile.username,
-          email: fbUser.email || '',
-          avatarUrl: 'avatarUrl' in data ? (typeof data.avatarUrl === 'string' ? data.avatarUrl : null) : fbUser.photoURL,
-          isAdmin: data.isAdmin === true,
-        });
-      });
+      // Wait for the initial users/{uid} snapshot before resolving loading so admins
+      // never flash citizen UI or send replies with stale isAdmin: false.
+      setLoading(true);
+
+      unsubProfile = onSnapshot(
+        doc(db, 'users', fbUser.uid),
+        (snap) => {
+          if (!snap.exists()) {
+            setProfile(fallbackProfile);
+            setLoading(false);
+            return;
+          }
+          const data = snap.data();
+          setProfile({
+            id: fbUser.uid,
+            displayName:
+              typeof data.displayName === 'string' && data.displayName.trim()
+                ? data.displayName.trim()
+                : fallbackProfile.displayName,
+            username:
+              typeof data.username === 'string' && data.username.trim()
+                ? data.username.trim()
+                : fallbackProfile.username,
+            email: fbUser.email || '',
+            avatarUrl:
+              'avatarUrl' in data
+                ? typeof data.avatarUrl === 'string'
+                  ? data.avatarUrl
+                  : null
+                : fbUser.photoURL,
+            isAdmin: data.isAdmin === true,
+          });
+          setLoading(false);
+        },
+        () => {
+          setProfile(fallbackProfile);
+          setLoading(false);
+        },
+      );
     });
 
     return () => {
@@ -136,6 +155,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const user = auth.currentUser;
         if (!user) return;
         const uid = user.uid;
+        // Re-authenticate proactively before deleting Firestore users/{uid} so cancelling
+        // or blocking the popup never wipes an admin's users/{uid} doc while still signed in.
+        const lastSignInMs = user.metadata.lastSignInTime ? Date.parse(user.metadata.lastSignInTime) : 0;
+        const needsFreshAuth = !lastSignInMs || Date.now() - lastSignInMs > 4 * 60 * 1000;
+        if (needsFreshAuth) {
+          await reauthenticateWithPopup(user, googleProvider);
+        }
         try {
           await deleteDoc(doc(db, 'users', uid)).catch(() => {});
           await deleteUser(user);

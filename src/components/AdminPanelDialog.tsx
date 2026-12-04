@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
-import { ShieldCheck, UserMinus, UserPlus } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { AlertCircle, ShieldCheck, UserMinus, UserPlus } from 'lucide-react';
 import { setTargetUserAdminStatus } from '../lib/firestore';
 import { ModalDialog } from './ModalDialog';
 
@@ -10,24 +10,39 @@ interface AdminPanelDialogProps {
 }
 
 export function AdminPanelDialog({ open, onClose, defaultUid = '' }: AdminPanelDialogProps) {
-  const [targetUid, setTargetUid] = useState(defaultUid);
-  const [busy, setBusy] = useState(false);
+  const [targetUid, setTargetUid] = useState('');
+  const [busyAction, setBusyAction] = useState<'promote' | 'demote' | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const uidInputId = useId();
+  const busy = busyAction !== null;
+
+  useEffect(() => {
+    if (open) {
+      setTargetUid('');
+      setFeedback(null);
+      setBusyAction(null);
+    }
+  }, [open]);
+
+  const trimmedUid = targetUid.trim();
+  const isSelf = Boolean(defaultUid && trimmedUid === defaultUid);
 
   const handleAction = async (promote: boolean) => {
-    const clean = targetUid.trim();
-    if (!clean) {
+    if (!trimmedUid) {
       setFeedback({ type: 'err', text: 'Enter a valid Firebase User UID.' });
       return;
     }
-    setBusy(true);
+    if (!promote && isSelf) {
+      setFeedback({ type: 'err', text: 'You cannot demote your own account.' });
+      return;
+    }
+    setBusyAction(promote ? 'promote' : 'demote');
     setFeedback(null);
     try {
-      await setTargetUserAdminStatus(clean, promote);
+      await setTargetUserAdminStatus(trimmedUid, promote, defaultUid);
       setFeedback({
         type: 'ok',
-        text: promote ? `Promoted ${clean} to Admin.` : `Demoted ${clean} to citizen.`,
+        text: promote ? `Promoted ${trimmedUid} to Admin.` : `Demoted ${trimmedUid} to citizen.`,
       });
     } catch (e) {
       setFeedback({
@@ -35,16 +50,18 @@ export function AdminPanelDialog({ open, onClose, defaultUid = '' }: AdminPanelD
         text: e instanceof Error ? e.message : 'Failed to update admin status.',
       });
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   };
 
   return (
     <ModalDialog
       open={open}
-      onClose={onClose}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
       title="Admin Management"
-      subtitle="Promote or demote users by Firebase UID"
+      subtitle="Promote or demote registered users by Firebase UID"
     >
       <div className="space-y-4">
         <div>
@@ -75,12 +92,21 @@ export function AdminPanelDialog({ open, onClose, defaultUid = '' }: AdminPanelD
           {defaultUid && targetUid !== defaultUid && (
             <button
               type="button"
-              onClick={() => setTargetUid(defaultUid)}
-              className="mt-1.5 text-xs font-medium cursor-pointer"
+              disabled={busy}
+              onClick={() => {
+                setTargetUid(defaultUid);
+                if (feedback) setFeedback(null);
+              }}
+              className="mt-1.5 text-xs font-medium disabled:opacity-50 cursor-pointer"
               style={{ color: 'var(--primary)' }}
             >
               Fill my own UID
             </button>
+          )}
+          {isSelf && (
+            <p className="mt-1.5 text-xs" style={{ color: 'var(--on-surface-variant)' }}>
+              Self-demotion is disabled to prevent losing admin access.
+            </p>
           )}
         </div>
 
@@ -98,7 +124,11 @@ export function AdminPanelDialog({ open, onClose, defaultUid = '' }: AdminPanelD
                   : 'var(--on-error-container)',
             }}
           >
-            <ShieldCheck className="h-4 w-4 shrink-0" />
+            {feedback.type === 'ok' ? (
+              <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
             <span>{feedback.text}</span>
           </p>
         )}
@@ -106,7 +136,7 @@ export function AdminPanelDialog({ open, onClose, defaultUid = '' }: AdminPanelD
         <div className="grid grid-cols-2 gap-3 pt-1">
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !trimmedUid || isSelf}
             onClick={() => handleAction(false)}
             className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-opacity disabled:opacity-50 cursor-pointer"
             style={{
@@ -114,12 +144,12 @@ export function AdminPanelDialog({ open, onClose, defaultUid = '' }: AdminPanelD
               color: 'var(--on-error-container)',
             }}
           >
-            <UserMinus className="h-4 w-4" />
-            Demote
+            <UserMinus className="h-4 w-4" aria-hidden="true" />
+            {busyAction === 'demote' ? 'Demoting…' : 'Demote'}
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !trimmedUid}
             onClick={() => handleAction(true)}
             className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-opacity disabled:opacity-50 cursor-pointer"
             style={{
@@ -127,8 +157,8 @@ export function AdminPanelDialog({ open, onClose, defaultUid = '' }: AdminPanelD
               color: 'var(--on-primary)',
             }}
           >
-            <UserPlus className="h-4 w-4" />
-            Promote
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            {busyAction === 'promote' ? 'Promoting…' : 'Promote'}
           </button>
         </div>
       </div>
