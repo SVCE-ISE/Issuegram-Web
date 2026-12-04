@@ -80,14 +80,16 @@ export function AlertsPage() {
 
   return (
     <div
-      className="max-w-3xl mx-auto py-4 md:py-6 space-y-5"
+      className="max-w-3xl mx-auto min-h-[calc(100dvh-var(--bottom-nav-height))] md:min-h-dvh flex flex-col gap-5 py-4 md:py-6"
       style={{ paddingInline: 'var(--page-gutter)' }}
     >
+      <h1 className="visually-hidden">Alerts</h1>
+
       <button
         type="button"
         onClick={goBack}
         aria-label="Back"
-        className="inline-flex md:hidden h-11 w-11 items-center justify-center rounded-full cursor-pointer"
+        className="inline-flex md:hidden h-11 w-11 items-center justify-center rounded-full cursor-pointer shrink-0"
         style={{ backgroundColor: 'var(--surface-high)', color: 'var(--on-surface)' }}
       >
         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
@@ -110,67 +112,62 @@ export function AlertsPage() {
         </div>
       )}
 
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1
-          className="font-bold tracking-tight"
-          style={{ fontSize: 'var(--text-page-title)' }}
-        >
-          Alerts
-        </h1>
-
-        {notifications.length > 0 && (
-          <div className="flex items-center gap-2">
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleMarkAllRead}
-                className="rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--primary-container)',
-                  color: 'var(--on-primary-container)',
-                }}
-              >
-                Mark all read
-              </button>
-            )}
+      {notifications.length > 0 && (
+        <div className="flex items-center justify-end gap-2">
+          {unreadCount > 0 && (
             <button
               type="button"
               disabled={busy}
-              onClick={() => setConfirmClearOpen(true)}
+              onClick={handleMarkAllRead}
               className="rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer"
               style={{
-                backgroundColor: 'var(--error-container)',
-                color: 'var(--on-error-container)',
+                backgroundColor: 'var(--primary-container)',
+                color: 'var(--on-primary-container)',
               }}
             >
-              Clear all
+              Mark all read
             </button>
-          </div>
-        )}
-      </header>
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setConfirmClearOpen(true)}
+            className="rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer"
+            style={{
+              backgroundColor: 'var(--error-container)',
+              color: 'var(--on-error-container)',
+            }}
+          >
+            Clear all
+          </button>
+        </div>
+      )}
 
       {notificationsLoading && notifications.length === 0 ? (
-        <p className="text-sm py-10 text-center" style={{ color: 'var(--on-surface-variant)' }}>
-          Loading alerts…
-        </p>
-      ) : notifications.length === 0 ? (
-        <div
-          className="rounded-3xl py-16 px-6 text-center space-y-2.5"
-          style={{
-            backgroundColor: 'var(--surface-low)',
-            border: '1px solid var(--outline-variant)',
-          }}
-        >
-          <BellOff
-            className="h-8 w-8 mx-auto"
-            style={{ color: 'var(--on-surface-variant)', opacity: 0.7 }}
-            aria-hidden="true"
-          />
-          <p className="text-base font-semibold">You're all caught up</p>
-          <p className="text-sm max-w-xs mx-auto" style={{ color: 'var(--on-surface-variant)' }}>
-            We'll let you know when an admin advances your report or posts a reply.
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-sm text-center" style={{ color: 'var(--on-surface-variant)' }}>
+            Loading alerts…
           </p>
+        </div>
+      ) : notifications.length === 0 ? (
+        <div className="flex-1 flex items-center justify-center">
+          <div
+            className="w-full max-w-md rounded-3xl py-14 px-6 text-center space-y-2.5"
+            style={{
+              backgroundColor: 'var(--surface-low)',
+              border: '1px solid var(--outline-variant)',
+            }}
+          >
+            <BellOff
+              className="h-8 w-8 mx-auto"
+              style={{ color: 'var(--on-surface-variant)', opacity: 0.7 }}
+              aria-hidden="true"
+            />
+            <p className="text-base font-semibold">You're all caught up</p>
+            <p className="text-sm max-w-xs mx-auto" style={{ color: 'var(--on-surface-variant)' }}>
+              We'll let you know when an admin advances your report or posts a reply.
+            </p>
+          </div>
         </div>
       ) : (
         <div className="space-y-5">
