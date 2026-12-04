@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, BookOpen, Plus, Search, ThumbsUp, X } from 'lucide-react';
+import { Bell, BookOpen, Inbox, Plus, Search, ThumbsUp, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
 import { toggleIssueLike } from '../lib/firestore';
@@ -293,27 +293,49 @@ export function FeedPage() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div
-          className="rounded-[28px] py-16 px-6 text-center space-y-2"
-          style={{ backgroundColor: 'var(--surface-low)' }}
-        >
-          <p className="text-sm font-semibold">No reports</p>
-          {(queryText || statusFilter !== 'all') && (
-            <button
-              type="button"
-              onClick={() => {
-                setQueryText('');
-                setStatusFilter('all');
-              }}
-              className="inline-flex items-center rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer"
+        <div className="min-h-[56vh] flex flex-col items-center justify-center px-6 py-12 text-center">
+          <div className="max-w-xs flex flex-col items-center gap-3">
+            <span
+              className="inline-flex h-12 w-12 items-center justify-center rounded-2xl"
               style={{
-                backgroundColor: 'var(--secondary-container)',
-                color: 'var(--on-secondary-container)',
+                backgroundColor: 'var(--surface-container)',
+                color: 'var(--on-surface-variant)',
               }}
             >
-              Reset
-            </button>
-          )}
+              <Inbox className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <p className="text-sm font-semibold">
+              {queryText || statusFilter !== 'all' ? 'No matching reports' : 'No reports yet'}
+            </p>
+            {queryText || statusFilter !== 'all' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setQueryText('');
+                  setStatusFilter('all');
+                }}
+                className="inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--secondary-container)',
+                  color: 'var(--on-secondary-container)',
+                }}
+              >
+                Reset filters
+              </button>
+            ) : (
+              <Link
+                to="/report"
+                className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90"
+                style={{
+                  backgroundColor: 'var(--primary)',
+                  color: 'var(--on-primary)',
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Report an issue</span>
+              </Link>
+            )}
+          </div>
         </div>
       ) : (
         <div className="adaptive-feed-grid">
