@@ -132,9 +132,9 @@ export function FeedPage() {
         </Link>
       </header>
 
-      {/* Desktop Minimalist Toolbar (Filter Chips + Search + New Report) */}
-      <div className="hidden md:flex flex-wrap items-center justify-between gap-3">
-        <div className="chip-row items-center">
+      {/* Responsive Toolbar (Filter Chips on all viewports + Desktop Search & Report) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="chip-row items-center overflow-x-auto">
           {filterChips.map((chip) => {
             const active = statusFilter === chip.id;
             return (
@@ -143,7 +143,7 @@ export function FeedPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setStatusFilter(chip.id)}
-                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                 style={{
                   backgroundColor: active ? 'var(--primary)' : 'var(--surface-low)',
                   color: active ? 'var(--on-primary)' : 'var(--on-surface)',
@@ -163,7 +163,7 @@ export function FeedPage() {
           })}
         </div>
 
-        <div className="flex items-center gap-2.5 flex-1 justify-end max-w-md">
+        <div className="hidden md:flex items-center gap-2.5 flex-1 justify-end max-w-md">
           <search className="flex-1 max-w-xs">
             <div
               className="flex items-center gap-2 rounded-full px-3.5 h-10"
@@ -213,36 +213,6 @@ export function FeedPage() {
             <span>Report</span>
           </Link>
         </div>
-      </div>
-
-      {/* Mobile Filter Chips */}
-      <div className="flex md:hidden chip-row items-center overflow-x-auto">
-        {filterChips.map((chip) => {
-          const active = statusFilter === chip.id;
-          return (
-            <button
-              key={chip.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setStatusFilter(chip.id)}
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
-              style={{
-                backgroundColor: active ? 'var(--primary)' : 'var(--surface-low)',
-                color: active ? 'var(--on-primary)' : 'var(--on-surface)',
-                border: `1px solid ${active ? 'var(--primary)' : 'var(--outline-variant)'}`,
-              }}
-            >
-              {'dot' in chip && (
-                <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: active ? 'var(--on-primary)' : chip.dot }}
-                  aria-hidden="true"
-                />
-              )}
-              {chip.label}
-            </button>
-          );
-        })}
       </div>
 
       {/* Mobile Collapsible Search */}

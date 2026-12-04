@@ -262,12 +262,14 @@
   line-height: 1.32;
 }
 
-/* Balanced chip/pill wrapping with graceful fallback */
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  flex-wrap: balance;
-  gap: 0.5rem;
+@layer components {
+  /* Balanced chip/pill wrapping with graceful fallback */
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    flex-wrap: balance;
+    gap: 0.5rem;
+  }
 }
 
 /* Nested scrollable containers */
