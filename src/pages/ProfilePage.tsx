@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Copy,
   Edit3,
+  Inbox,
   LogOut,
   Monitor,
   Moon,
@@ -206,12 +207,9 @@ export function ProfilePage() {
   const displayedIssues = profile.isAdmin ? issues : myIssues;
 
   return (
-    <div
-      className="max-w-5xl mx-auto py-4 md:py-6 space-y-6"
-      style={{ paddingInline: 'var(--page-gutter)' }}
-    >
+    <div className="lg:h-dvh lg:overflow-hidden lg:w-full lg:max-w-[1600px] lg:mx-auto p-4 sm:p-5 xl:p-6 flex flex-col gap-5">
       {/* Mobile Header */}
-      <div className="relative flex md:hidden items-center justify-center h-11">
+      <div className="relative flex md:hidden items-center justify-center h-11 shrink-0">
         <button
           type="button"
           onClick={goBack}
@@ -227,7 +225,7 @@ export function ProfilePage() {
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-2xl px-4 py-3 text-sm flex items-center justify-between gap-2"
+          className="rounded-2xl px-4 py-3 text-sm flex items-center justify-between gap-2 shrink-0"
           style={{ backgroundColor: 'var(--error-container)', color: 'var(--on-error-container)' }}
         >
           <span>{errorMsg}</span>
@@ -237,17 +235,15 @@ export function ProfilePage() {
         </div>
       )}
 
-      {/* Adaptive 2-Column Split on Desktop (>=1024px) */}
-      <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-6 lg:gap-8 items-start">
-        {/* Left Column: Identity, Appearance & Account Actions */}
-        <div className="space-y-5 min-w-0 lg:sticky lg:top-6">
-          {/* Avatar & Identity Card */}
+      {/* Calm 16:9 Borderless Bento Grid (>=1024px) */}
+      <div className="flex flex-col gap-5 lg:flex-1 lg:min-h-0 lg:grid lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:gap-5">
+        {/* LEFT COLUMN (4 cols): Identity + Theme Switcher + Account Actions */}
+        <div className="flex flex-col gap-5 min-w-0 lg:col-span-4 lg:h-full lg:min-h-0">
+          {/* BENTO 1: Avatar & Identity */}
           <section
-            className="rounded-[28px] p-6 flex flex-col items-center text-center space-y-2.5"
-            style={{
-              backgroundColor: 'var(--surface-low)',
-              border: '1px solid var(--outline-variant)',
-            }}
+            aria-label="Account profile"
+            className="rounded-[28px] p-6 flex flex-col items-center text-center gap-2.5 shrink-0"
+            style={{ backgroundColor: 'var(--surface-low)' }}
           >
             <input
               id={avatarInputId}
@@ -263,10 +259,7 @@ export function ProfilePage() {
             <label
               htmlFor={avatarInputId}
               className="relative group h-24 w-24 rounded-full overflow-hidden cursor-pointer"
-              style={{
-                backgroundColor: 'var(--surface-container)',
-                border: '2px solid var(--outline-variant)',
-              }}
+              style={{ backgroundColor: 'var(--surface-container)' }}
             >
               {profile.avatarUrl ? (
                 <img
@@ -284,7 +277,7 @@ export function ProfilePage() {
               </span>
             </label>
 
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
               <button
                 type="button"
                 onClick={() => {
@@ -298,7 +291,7 @@ export function ProfilePage() {
               </button>
               {profile.isAdmin && (
                 <span
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase"
+                  className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase"
                   style={{
                     backgroundColor: 'var(--primary-container)',
                     color: 'var(--on-primary-container)',
@@ -317,7 +310,7 @@ export function ProfilePage() {
             <button
               type="button"
               onClick={handleCopyUid}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-opacity hover:opacity-90"
               style={{
                 backgroundColor: 'var(--surface-container)',
                 color: 'var(--on-surface-variant)',
@@ -332,85 +325,73 @@ export function ProfilePage() {
             </button>
           </section>
 
-          {/* Appearance Settings (3-state System / Light / Dark) */}
-          <section className="space-y-2">
-            <h2 className="text-sm font-semibold px-1">Appearance</h2>
-            <div
-              className="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl"
-              style={{
-                backgroundColor: 'var(--surface-low)',
-                border: '1px solid var(--outline-variant)',
-              }}
-            >
-              {themeOptions.map(({ value, label, icon: Icon }) => {
-                const active = preference === value;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setPreference(value)}
-                    className="flex items-center justify-center gap-1.5 rounded-xl py-2 px-2 text-xs font-semibold transition-colors cursor-pointer"
-                    style={{
-                      backgroundColor: active ? 'var(--primary-container)' : 'transparent',
-                      color: active ? 'var(--on-primary-container)' : 'var(--on-surface-variant)',
-                    }}
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{label}</span>
-                  </button>
-                );
-              })}
-            </div>
+          {/* BENTO 2: Appearance Segmented Pill */}
+          <section
+            aria-label="Appearance"
+            className="grid grid-cols-3 gap-1.5 p-2 rounded-[24px] shrink-0"
+            style={{ backgroundColor: 'var(--surface-low)' }}
+          >
+            {themeOptions.map(({ value, label, icon: Icon }) => {
+              const active = preference === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setPreference(value)}
+                  className="flex items-center justify-center gap-1.5 rounded-2xl py-2.5 px-2 text-xs font-semibold transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: active ? 'var(--primary-container)' : 'transparent',
+                    color: active ? 'var(--on-primary-container)' : 'var(--on-surface-variant)',
+                  }}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{label}</span>
+                </button>
+              );
+            })}
           </section>
 
-          {/* Unified Minimalist Account Actions Card */}
+          {/* BENTO 3: Account Actions (stretches cleanly to match right column bottom) */}
           <section
-            className="rounded-3xl overflow-hidden"
-            style={{
-              backgroundColor: 'var(--surface-low)',
-              border: '1px solid var(--outline-variant)',
-            }}
+            aria-label="Account actions"
+            className="rounded-[28px] p-3 flex flex-col justify-between gap-2 lg:flex-1"
+            style={{ backgroundColor: 'var(--surface-low)' }}
           >
-            {canOpenAdminPanel && (
-              <>
+            <div className="space-y-1">
+              {canOpenAdminPanel && (
                 <button
                   type="button"
                   onClick={() => setAdminPanelOpen(true)}
-                  className="w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium text-start cursor-pointer"
+                  className="w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-start cursor-pointer transition-colors hover:bg-white/5"
                   style={{ color: 'var(--primary)' }}
                 >
                   <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="flex-1">Admin Management Panel</span>
                   <ChevronRight className="h-4 w-4 opacity-60" aria-hidden="true" />
                 </button>
-                <hr className="mx-4 border-0 h-px" style={{ backgroundColor: 'var(--outline-variant)', opacity: 0.45 }} />
-              </>
-            )}
+              )}
 
-            <button
-              type="button"
-              onClick={() => setPrivacyOpen(true)}
-              className="w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium text-start cursor-pointer"
-            >
-              <ShieldCheck className="h-4 w-4 shrink-0 opacity-80" aria-hidden="true" />
-              <span className="flex-1">Privacy Policy</span>
-              <ChevronRight className="h-4 w-4 opacity-50" aria-hidden="true" />
-            </button>
+              <button
+                type="button"
+                onClick={() => setPrivacyOpen(true)}
+                className="w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-start cursor-pointer transition-colors hover:bg-white/5"
+              >
+                <ShieldCheck className="h-4 w-4 shrink-0 opacity-80" aria-hidden="true" />
+                <span className="flex-1">Privacy Policy</span>
+                <ChevronRight className="h-4 w-4 opacity-50" aria-hidden="true" />
+              </button>
 
-            <hr className="mx-4 border-0 h-px" style={{ backgroundColor: 'var(--outline-variant)', opacity: 0.45 }} />
-
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => signOut()}
-              className="w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium text-start cursor-pointer"
-            >
-              <LogOut className="h-4 w-4 shrink-0 opacity-80" aria-hidden="true" />
-              <span className="flex-1">Sign Out</span>
-            </button>
-
-            <hr className="mx-4 border-0 h-px" style={{ backgroundColor: 'var(--outline-variant)', opacity: 0.45 }} />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => signOut()}
+                className="w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-start cursor-pointer transition-colors hover:bg-white/5"
+              >
+                <LogOut className="h-4 w-4 shrink-0 opacity-80" aria-hidden="true" />
+                <span className="flex-1">Sign Out</span>
+              </button>
+            </div>
 
             <button
               type="button"
@@ -419,7 +400,7 @@ export function ProfilePage() {
                 setModalError(null);
                 setDeleteAccountOpen(true);
               }}
-              className="w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium text-start cursor-pointer"
+              className="w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-start cursor-pointer transition-colors hover:bg-white/5"
               style={{ color: 'var(--error)' }}
             >
               <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -428,68 +409,66 @@ export function ProfilePage() {
           </section>
         </div>
 
-        {/* Right Column: Stats + Issues List */}
-        <div className="space-y-6 min-w-0">
-          {/* Metrics */}
+        {/* RIGHT COLUMN (8 cols): Metrics Strip + Full-Height Reports Bento */}
+        <div className="flex flex-col gap-5 min-w-0 lg:col-span-8 lg:h-full lg:min-h-0">
+          {/* BENTO 4: Metrics Strip */}
           {profile.isAdmin ? (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 shrink-0">
               {[
-                { label: 'Open', count: adminCounts.open, tone: 'var(--error-container)' },
-                { label: 'Acknowledged', count: adminCounts.ack, tone: 'var(--primary-container)' },
-                { label: 'Assigned', count: adminCounts.assigned, tone: 'var(--secondary-container)' },
-                { label: 'Resolved', count: adminCounts.resolved, tone: 'var(--positive-container)' },
+                { label: 'Open', count: adminCounts.open, dot: 'var(--error)' },
+                { label: 'Acknowledged', count: adminCounts.ack, dot: 'var(--primary)' },
+                { label: 'Assigned', count: adminCounts.assigned, dot: 'var(--secondary)' },
+                { label: 'Resolved', count: adminCounts.resolved, dot: 'var(--positive)' },
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-2xl p-4 space-y-1.5"
-                  style={{
-                    backgroundColor: 'var(--surface-low)',
-                    border: '1px solid var(--outline-variant)',
-                  }}
+                  className="rounded-[24px] p-5 flex flex-col justify-between gap-3"
+                  style={{ backgroundColor: 'var(--surface-low)' }}
                 >
-                  <span
-                    className="inline-block h-2 w-7 rounded-full"
-                    style={{ backgroundColor: stat.tone }}
-                  />
-                  <p className="text-2xl font-bold tabular-nums">{stat.count}</p>
-                  <p className="text-xs" style={{ color: 'var(--on-surface-variant)' }}>
-                    {stat.label}
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-2 w-2 rounded-full shrink-0"
+                      style={{ backgroundColor: stat.dot }}
+                      aria-hidden="true"
+                    />
+                    <span className="text-xs font-medium truncate" style={{ color: 'var(--on-surface-variant)' }}>
+                      {stat.label}
+                    </span>
+                  </div>
+                  <p className="text-3xl font-bold tabular-nums tracking-tight">{stat.count}</p>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4 shrink-0">
               <div
-                className="rounded-3xl p-5"
-                style={{
-                  backgroundColor: 'var(--surface-low)',
-                  border: '1px solid var(--outline-variant)',
-                }}
+                className="rounded-[24px] p-5 flex flex-col justify-between gap-2"
+                style={{ backgroundColor: 'var(--surface-low)' }}
               >
-                <p className="text-2xl font-bold tabular-nums">{myIssues.length}</p>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--on-surface-variant)' }}>
+                <span className="text-xs font-medium" style={{ color: 'var(--on-surface-variant)' }}>
                   Reported Issues
-                </p>
+                </span>
+                <p className="text-3xl font-bold tabular-nums tracking-tight">{myIssues.length}</p>
               </div>
               <div
-                className="rounded-3xl p-5"
-                style={{
-                  backgroundColor: 'var(--surface-low)',
-                  border: '1px solid var(--outline-variant)',
-                }}
+                className="rounded-[24px] p-5 flex flex-col justify-between gap-2"
+                style={{ backgroundColor: 'var(--surface-low)' }}
               >
-                <p className="text-2xl font-bold tabular-nums">{solvedCount}</p>
-                <p className="text-xs mt-0.5" style={{ color: 'var(--on-surface-variant)' }}>
+                <span className="text-xs font-medium" style={{ color: 'var(--on-surface-variant)' }}>
                   Solved Issues
-                </p>
+                </span>
+                <p className="text-3xl font-bold tabular-nums tracking-tight">{solvedCount}</p>
               </div>
             </div>
           )}
 
-          {/* Posted Issues (or Community Overview for Admins) */}
-          <section className="space-y-3">
-            <div className="flex items-center justify-between px-1">
+          {/* BENTO 5: Full-Height Reports Tile */}
+          <section
+            aria-label={profile.isAdmin ? 'All Civic Reports' : 'Posted Issues'}
+            className="rounded-[28px] p-5 sm:p-6 flex flex-col gap-4 min-h-[280px] lg:min-h-0 lg:flex-1"
+            style={{ backgroundColor: 'var(--surface-low)' }}
+          >
+            <div className="flex items-center justify-between shrink-0">
               <h2 className="text-sm font-semibold">
                 {profile.isAdmin ? 'All Civic Reports' : 'Posted Issues'}
               </h2>
@@ -499,56 +478,38 @@ export function ProfilePage() {
             </div>
 
             {displayedIssues.length === 0 ? (
-              <div
-                className="rounded-3xl p-10 text-center space-y-2.5"
-                style={{
-                  backgroundColor: 'var(--surface-low)',
-                  border: '1px solid var(--outline-variant)',
-                }}
-              >
-                <p className="text-sm" style={{ color: 'var(--on-surface-variant)' }}>
-                  {profile.isAdmin
-                    ? 'No civic issues have been reported yet.'
-                    : "You haven't posted any civic reports yet."}
-                </p>
-                <Link
-                  to="/report"
-                  className="inline-block text-sm font-semibold"
-                  style={{ color: 'var(--primary)' }}
+              <div className="flex-1 flex flex-col items-center justify-center py-10 text-center gap-2.5">
+                <span
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl"
+                  style={{
+                    backgroundColor: 'var(--surface-container)',
+                    color: 'var(--on-surface-variant)',
+                  }}
                 >
-                  Report an issue
-                </Link>
+                  <Inbox className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="text-sm" style={{ color: 'var(--on-surface-variant)' }}>
+                  {profile.isAdmin ? 'No civic reports yet.' : "You haven't posted any reports yet."}
+                </p>
               </div>
             ) : (
-              <div className="space-y-1.5">
-                {displayedIssues.map((issue, idx) => {
+              <div className="scroll-pane flex-1 min-h-0 space-y-2 pe-0.5">
+                {displayedIssues.map((issue) => {
                   const isResolved = issue.status === 'Resolved';
                   const canManage = profile.isAdmin || issue.reporterId === profile.id;
-                  const radius =
-                    displayedIssues.length === 1
-                      ? '24px'
-                      : idx === 0
-                        ? '24px 24px 8px 8px'
-                        : idx === displayedIssues.length - 1
-                          ? '8px 8px 24px 24px'
-                          : '8px';
 
                   return (
                     <div
                       key={issue.ticketId}
-                      className="flex items-center gap-3 p-3.5"
-                      style={{
-                        backgroundColor: 'var(--surface-low)',
-                        border: '1px solid var(--outline-variant)',
-                        borderRadius: radius,
-                      }}
+                      className="flex items-center gap-3 rounded-2xl p-3"
+                      style={{ backgroundColor: 'var(--surface-container)' }}
                     >
                       <Link
                         to={`/issue/${encodeURIComponent(issue.ticketId)}`}
                         className="flex items-center gap-3 flex-1 min-w-0"
                       >
                         <div
-                          className="h-14 w-14 rounded-xl overflow-hidden shrink-0"
+                          className="h-12 w-12 rounded-xl overflow-hidden shrink-0"
                           style={{ backgroundColor: 'var(--surface-high)' }}
                         >
                           {issue.photoUri ? (
