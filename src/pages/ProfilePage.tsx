@@ -41,6 +41,13 @@ export function ProfilePage() {
   const [copiedUid, setCopiedUid] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
+
+  const goBack = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) navigate(-1);
+    else navigate('/');
+  };
 
   const [editNameOpen, setEditNameOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState('');
@@ -93,7 +100,11 @@ export function ProfilePage() {
   };
 
   const handleAvatarUpload = async (file: File | undefined) => {
-    if (!file || !file.type.startsWith('image/')) return;
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg('Choose an image (JPEG, PNG, or WebP).');
+      return;
+    }
     setBusy(true);
     setErrorMsg(null);
     try {
@@ -111,18 +122,19 @@ export function ProfilePage() {
     const clean = nameDraft.trim();
     if (clean.length < 2 || clean.length > 36) return;
     setBusy(true);
-    setErrorMsg(null);
+    setModalError(null);
     try {
       await updateDisplayName(clean);
       setEditNameOpen(false);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update display name.');
+      setModalError(err instanceof Error ? err.message : 'Failed to update display name.');
     } finally {
       setBusy(false);
     }
   };
 
   const openEditIssue = (issue: Issue) => {
+    setModalError(null);
     setEditingIssue(issue);
     setEditTitle(issue.title);
     setEditDesc(issue.description);
@@ -134,12 +146,12 @@ export function ProfilePage() {
     if (!editingIssue) return;
     if (editTitle.trim().length < 3 || editDesc.trim().length < 5) return;
     setBusy(true);
-    setErrorMsg(null);
+    setModalError(null);
     try {
       await editIssue(editingIssue.ticketId, editTitle, editDesc, editLocation);
       setEditingIssue(null);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update issue.');
+      setModalError(err instanceof Error ? err.message : 'Failed to update issue.');
     } finally {
       setBusy(false);
     }
@@ -161,17 +173,25 @@ export function ProfilePage() {
 
   const handleDeleteAccount = async () => {
     setBusy(true);
-    setErrorMsg(null);
+    setModalError(null);
     try {
       await deleteCurrentAccount();
       setDeleteAccountOpen(false);
-    } catch (err) {
-      setDeleteAccountOpen(false);
-      setErrorMsg(
-        err instanceof Error
-          ? err.message
-          : 'Please sign out and sign in again recently to confirm account deletion.',
-      );
+    } catch (err: unknown) {
+      const code = (err as { code?: string } | null)?.code ?? '';
+      if (code === 'auth/popup-closed-by-user') {
+        setModalError('Google verification was cancelled. Confirm in the popup to delete your account.');
+      } else if (code === 'auth/popup-blocked') {
+        setModalError('Allow popups to re-verify your Google account, or sign out and sign in again.');
+      } else if (code === 'auth/requires-recent-login') {
+        setModalError('Please sign out and sign back in recently, then retry account deletion.');
+      } else {
+        setModalError(
+          err instanceof Error
+            ? err.message
+            : 'Could not delete account. Sign out and sign back in, then try again.',
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -194,7 +214,7 @@ export function ProfilePage() {
       <div className="relative flex md:hidden items-center justify-center h-11">
         <button
           type="button"
-          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+          onClick={goBack}
           aria-label="Back"
           className="absolute left-0 inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer"
           style={{ backgroundColor: 'var(--surface-high)', color: 'var(--on-surface)' }}
@@ -234,7 +254,11 @@ export function ProfilePage() {
               type="file"
               accept="image/*"
               className="visually-hidden"
-              onChange={(e) => handleAvatarUpload(e.target.files?.[0])}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                handleAvatarUpload(file);
+              }}
             />
             <label
               htmlFor={avatarInputId}
@@ -264,6 +288,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={() => {
+                  setModalError(null);
                   setNameDraft(profile.displayName);
                   setEditNameOpen(true);
                 }}
@@ -390,7 +415,10 @@ export function ProfilePage() {
             <button
               type="button"
               disabled={busy}
-              onClick={() => setDeleteAccountOpen(true)}
+              onClick={() => {
+                setModalError(null);
+                setDeleteAccountOpen(true);
+              }}
               className="w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium text-start cursor-pointer"
               style={{ color: 'var(--error)' }}
             >
@@ -593,8 +621,24 @@ export function ProfilePage() {
       </div>
 
       {/* Edit Name Dialog */}
-      <ModalDialog open={editNameOpen} onClose={() => setEditNameOpen(false)} title="Edit display name">
+      <ModalDialog
+        open={editNameOpen}
+        onClose={() => {
+          setModalError(null);
+          setEditNameOpen(false);
+        }}
+        title="Edit display name"
+      >
         <form onSubmit={handleSaveName} className="space-y-4">
+          {modalError && (
+            <p
+              role="alert"
+              className="rounded-xl px-3 py-2 text-xs"
+              style={{ backgroundColor: 'var(--error-container)', color: 'var(--on-error-container)' }}
+            >
+              {modalError}
+            </p>
+          )}
           <div>
             <label htmlFor="display-name-input" className="block text-sm font-medium mb-1.5">
               Display name
@@ -620,7 +664,10 @@ export function ProfilePage() {
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setEditNameOpen(false)}
+              onClick={() => {
+                setModalError(null);
+                setEditNameOpen(false);
+              }}
               className="rounded-xl px-4 py-2 text-sm font-medium cursor-pointer"
               style={{ backgroundColor: 'var(--surface-container)' }}
             >
@@ -641,11 +688,23 @@ export function ProfilePage() {
       {/* Edit Post Dialog */}
       <ModalDialog
         open={Boolean(editingIssue)}
-        onClose={() => setEditingIssue(null)}
+        onClose={() => {
+          setModalError(null);
+          setEditingIssue(null);
+        }}
         title="Edit Report"
         subtitle={editingIssue ? `#${editingIssue.ticketId}` : undefined}
       >
         <form onSubmit={handleSaveIssue} className="space-y-3.5">
+          {modalError && (
+            <p
+              role="alert"
+              className="rounded-xl px-3 py-2 text-xs"
+              style={{ backgroundColor: 'var(--error-container)', color: 'var(--on-error-container)' }}
+            >
+              {modalError}
+            </p>
+          )}
           <div>
             <label htmlFor="edit-title" className="block text-xs font-medium mb-1">
               Title
@@ -704,7 +763,10 @@ export function ProfilePage() {
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
-              onClick={() => setEditingIssue(null)}
+              onClick={() => {
+                setModalError(null);
+                setEditingIssue(null);
+              }}
               className="rounded-xl px-4 py-2 text-sm font-medium cursor-pointer"
               style={{ backgroundColor: 'var(--surface-container)' }}
             >
@@ -772,15 +834,30 @@ export function ProfilePage() {
       {/* Delete Account Dialog */}
       <ModalDialog
         open={deleteAccountOpen}
-        onClose={() => setDeleteAccountOpen(false)}
+        onClose={() => {
+          setModalError(null);
+          setDeleteAccountOpen(false);
+        }}
         title="Delete your account?"
-        subtitle="This permanently removes your Issuegram authentication account and signs you out."
+        subtitle="This permanently removes your Issuegram profile and authentication account and signs you out."
       >
+        {modalError && (
+          <p
+            role="alert"
+            className="rounded-xl px-3 py-2 text-xs mb-3"
+            style={{ backgroundColor: 'var(--error-container)', color: 'var(--on-error-container)' }}
+          >
+            {modalError}
+          </p>
+        )}
         <div className="flex justify-end gap-2.5 pt-2">
           <button
             type="button"
             autoFocus
-            onClick={() => setDeleteAccountOpen(false)}
+            onClick={() => {
+              setModalError(null);
+              setDeleteAccountOpen(false);
+            }}
             className="rounded-xl px-4 py-2 text-sm font-medium cursor-pointer"
             style={{ backgroundColor: 'var(--surface-container)' }}
           >
@@ -790,10 +867,10 @@ export function ProfilePage() {
             type="button"
             disabled={busy}
             onClick={handleDeleteAccount}
-            className="rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer"
+            className="rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50 cursor-pointer"
             style={{ backgroundColor: 'var(--error)', color: 'var(--on-primary)' }}
           >
-            Delete Account
+            {busy ? 'Deleting…' : 'Delete Account'}
           </button>
         </div>
       </ModalDialog>

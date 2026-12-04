@@ -14,6 +14,7 @@ export function FeedPage() {
   const [queryText, setQueryText] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'resolved'>('all');
   const [likingId, setLikingId] = useState<string | null>(null);
+  const [likeError, setLikeError] = useState<string | null>(null);
 
   const activeCount = useMemo(() => issues.filter((i) => i.status !== 'Resolved').length, [issues]);
   const resolvedCount = useMemo(() => issues.filter((i) => i.status === 'Resolved').length, [issues]);
@@ -37,8 +38,11 @@ export function FeedPage() {
   const handleLike = async (issue: Issue) => {
     if (!profile || likingId === issue.ticketId) return;
     setLikingId(issue.ticketId);
+    setLikeError(null);
     try {
       await toggleIssueLike(issue.ticketId, profile.id);
+    } catch {
+      setLikeError("Couldn't update like. Please try again.");
     } finally {
       setLikingId(null);
     }
@@ -85,7 +89,12 @@ export function FeedPage() {
 
           <button
             type="button"
-            onClick={() => setSearchOpen((v) => !v)}
+            onClick={() =>
+              setSearchOpen((v) => {
+                if (v) setQueryText('');
+                return !v;
+              })
+            }
             aria-label="Toggle search"
             aria-expanded={searchOpen}
             className="inline-flex h-11 w-11 items-center justify-center rounded-full transition-colors cursor-pointer"
@@ -206,6 +215,36 @@ export function FeedPage() {
         </div>
       </div>
 
+      {/* Mobile Filter Chips */}
+      <div className="flex md:hidden chip-row items-center overflow-x-auto">
+        {filterChips.map((chip) => {
+          const active = statusFilter === chip.id;
+          return (
+            <button
+              key={chip.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setStatusFilter(chip.id)}
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+              style={{
+                backgroundColor: active ? 'var(--primary)' : 'var(--surface-low)',
+                color: active ? 'var(--on-primary)' : 'var(--on-surface)',
+                border: `1px solid ${active ? 'var(--primary)' : 'var(--outline-variant)'}`,
+              }}
+            >
+              {'dot' in chip && (
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: active ? 'var(--on-primary)' : chip.dot }}
+                  aria-hidden="true"
+                />
+              )}
+              {chip.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Mobile Collapsible Search */}
       {searchOpen && (
         <search className="md:hidden block">
@@ -247,13 +286,22 @@ export function FeedPage() {
         </search>
       )}
 
-      {issuesError && (
+      {(issuesError || likeError) && (
         <div
           role="alert"
-          className="rounded-2xl p-4 text-sm"
+          className="rounded-2xl p-4 text-sm flex items-center justify-between gap-2"
           style={{ backgroundColor: 'var(--error-container)', color: 'var(--on-error-container)' }}
         >
-          {issuesError}
+          <span>{issuesError || likeError}</span>
+          {likeError && !issuesError && (
+            <button
+              type="button"
+              onClick={() => setLikeError(null)}
+              className="text-xs font-semibold cursor-pointer"
+            >
+              Dismiss
+            </button>
+          )}
         </div>
       )}
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -152,20 +152,52 @@ export function IssueDetailPage() {
   const [replyError, setReplyError] = useState<string | null>(null);
   const [showAllReplies, setShowAllReplies] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [liking, setLiking] = useState(false);
+  const [likeError, setLikeError] = useState<string | null>(null);
+
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  const prevReplyCountRef = useRef(0);
+
+  const goBack = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) navigate(-1);
+    else navigate('/');
+  };
 
   useEffect(() => {
     setLoading(true);
+    setIssue(null);
+    setReplies([]);
+    setShowAllReplies(false);
+    setReplyError(null);
+    setStatusError(null);
+    setLikeError(null);
     setResolvedReporterName(null);
-    const unsubIssue = subscribeIssueById(ticketId, (docIssue) => {
-      setIssue(docIssue);
-      setLoading(false);
-    });
-    const unsubReplies = subscribeReplies(ticketId, setReplies);
+    prevReplyCountRef.current = 0;
+
+    const unsubIssue = subscribeIssueById(
+      ticketId,
+      (docIssue) => {
+        setIssue(docIssue);
+        setLoading(false);
+      },
+      () => {
+        setLoading(false);
+      },
+    );
+    const unsubReplies = subscribeReplies(ticketId, setReplies, () => {});
     return () => {
       unsubIssue();
       unsubReplies();
     };
   }, [ticketId]);
+
+  useEffect(() => {
+    if (replies.length > prevReplyCountRef.current && chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+    }
+    prevReplyCountRef.current = replies.length;
+  }, [replies.length]);
 
   useEffect(() => {
     if (!issue || !profile) return;
@@ -192,8 +224,16 @@ export function IssueDetailPage() {
     showAllReplies || hiddenCount === 0 ? chatItems : chatItems.slice(-CHAT_INITIAL_VISIBLE);
 
   const handleLike = async () => {
-    if (!issue || !profile) return;
-    await toggleIssueLike(issue.ticketId, profile.id);
+    if (!issue || !profile || liking) return;
+    setLiking(true);
+    setLikeError(null);
+    try {
+      await toggleIssueLike(issue.ticketId, profile.id);
+    } catch {
+      setLikeError("Couldn't update like. Please try again.");
+    } finally {
+      setLiking(false);
+    }
   };
 
   const handleShare = async () => {
@@ -258,7 +298,7 @@ export function IssueDetailPage() {
       >
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={goBack}
           className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium cursor-pointer"
           style={{ backgroundColor: 'var(--surface-container)' }}
         >
@@ -316,7 +356,7 @@ export function IssueDetailPage() {
             <div className="relative z-10 flex items-center justify-between p-4">
               <button
                 type="button"
-                onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+                onClick={goBack}
                 aria-label="Go back"
                 className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/65 cursor-pointer"
               >
@@ -327,9 +367,10 @@ export function IssueDetailPage() {
                 <button
                   type="button"
                   onClick={handleLike}
+                  disabled={liking}
                   aria-pressed={isLiked}
                   aria-label={isLiked ? 'Unlike issue' : 'Like issue'}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/65 cursor-pointer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/65 disabled:opacity-60 cursor-pointer"
                 >
                   <ThumbsUp
                     className="h-4 w-4"
@@ -353,6 +394,19 @@ export function IssueDetailPage() {
                 </button>
               </div>
             </div>
+
+            {likeError && (
+              <div
+                role="alert"
+                className="relative z-10 mx-4 rounded-xl px-3 py-1.5 text-xs font-medium backdrop-blur-md"
+                style={{
+                  backgroundColor: 'var(--error-container)',
+                  color: 'var(--on-error-container)',
+                }}
+              >
+                {likeError}
+              </div>
+            )}
 
             {/* Gentle Bottom Gradient & Title */}
             <div
@@ -571,7 +625,7 @@ export function IssueDetailPage() {
               </span>
             </div>
 
-            <div className="scroll-pane flex-1 min-h-0 pe-1">
+            <div ref={chatScrollRef} className="scroll-pane flex-1 min-h-0 pe-1">
               {chatItems.length === 0 ? (
                 <div className="h-full flex items-center justify-center py-8">
                   <p className="text-center text-xs" style={{ color: 'var(--on-surface-variant)' }}>

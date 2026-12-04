@@ -19,6 +19,9 @@ function LocationPickerMap({
   const controlsRef = useRef<{ panTo: (lat: number, lng: number, zoom?: number) => void } | null>(
     null,
   );
+  const latestCoordsRef = useRef({ lat, lng });
+  latestCoordsRef.current = { lat, lng };
+
   const markers = useMemo(
     () => [{ id: 'pick-pin', lat, lng, color: '#006874', selected: true }],
     [lat, lng],
@@ -36,6 +39,7 @@ function LocationPickerMap({
       onMapClick={onPick}
       onReady={(c) => {
         controlsRef.current = c;
+        c.panTo(latestCoordsRef.current.lat, latestCoordsRef.current.lng);
       }}
       className="h-full w-full"
     />
@@ -62,6 +66,7 @@ export function ReportPage() {
   const [lat, setLat] = useState(13.0827);
   const [lng, setLng] = useState(80.2707);
   const [locating, setLocating] = useState(false);
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
 
   const [touched, setTouched] = useState<{ title?: boolean; description?: boolean }>({});
   const [submitting, setSubmitting] = useState(false);
@@ -69,19 +74,30 @@ export function ReportPage() {
 
   const titleRef = useRef<HTMLInputElement>(null);
   const descRef = useRef<HTMLTextAreaElement>(null);
+  const photoBoxRef = useRef<HTMLDivElement>(null);
+  const geocodeSeqRef = useRef(0);
+  const autoLocatedRef = useRef(false);
 
   const updateLocation = async (nextLat: number, nextLng: number) => {
+    const seq = ++geocodeSeqRef.current;
     setLat(nextLat);
     setLng(nextLng);
+    setLocationNotice(null);
     const coordsLabel = `${nextLat.toFixed(5)}, ${nextLng.toFixed(5)}`;
-    setAddress((prev) => prev || coordsLabel);
+    setAddress(coordsLabel);
     const resolved = await reverseGeocode(nextLat, nextLng);
-    if (resolved) setAddress(resolved);
+    if (resolved && seq === geocodeSeqRef.current) {
+      setAddress(resolved);
+    }
   };
 
   const detectCurrentLocation = () => {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) {
+      setLocationNotice('Location unavailable — tap the map to pin.');
+      return;
+    }
     setLocating(true);
+    setLocationNotice(null);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         await updateLocation(pos.coords.latitude, pos.coords.longitude);
@@ -89,13 +105,15 @@ export function ReportPage() {
       },
       () => {
         setLocating(false);
+        setLocationNotice('Could not get GPS — tap the map to pin.');
       },
       { enableHighAccuracy: true, timeout: 10000 },
     );
   };
 
   useEffect(() => {
-    if (profile && !address) {
+    if (profile && !autoLocatedRef.current && !address) {
+      autoLocatedRef.current = true;
       detectCurrentLocation();
     }
   }, [profile]);
@@ -138,6 +156,8 @@ export function ReportPage() {
 
     if (!photoDataUri) {
       setPhotoError('Attach a photo of the issue.');
+      setSubmitError('Attach a photo of the issue before submitting.');
+      photoBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     if (titleTrimmed.length < 3 || titleTrimmed.length > 100) {
@@ -184,15 +204,21 @@ export function ReportPage() {
         {/* LEFT COLUMN (7 cols): Photo Bento + Location Map Bento */}
         <div className="flex flex-col gap-5 min-w-0 lg:col-span-7 lg:h-full lg:min-h-0 lg:grid lg:grid-rows-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-5">
           {/* BENTO 1: Photo Capture / Upload Tile */}
-          <div className="relative flex flex-col min-h-[220px] sm:min-h-[260px] lg:min-h-0 lg:h-full">
+          <div
+            ref={photoBoxRef}
+            className="relative flex flex-col min-h-[220px] sm:min-h-[260px] lg:min-h-0 lg:h-full"
+          >
             <input
               id={photoId}
               name="photo"
               type="file"
               accept="image/*"
-              capture="environment"
               className="visually-hidden"
-              onChange={(e) => handleFileChange(e.target.files?.[0])}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                handleFileChange(file);
+              }}
             />
             <label
               htmlFor={photoId}
@@ -209,9 +235,21 @@ export function ReportPage() {
                     alt="Selected issue preview"
                     className="absolute inset-0 h-full w-full object-cover"
                   />
+                  {photoError && (
+                    <span
+                      role="alert"
+                      className="absolute top-3.5 inset-x-3.5 z-10 rounded-2xl px-3 py-2 text-xs font-medium text-center backdrop-blur-md"
+                      style={{
+                        backgroundColor: 'var(--error-container)',
+                        color: 'var(--on-error-container)',
+                      }}
+                    >
+                      {photoError}
+                    </span>
+                  )}
                   <span className="absolute bottom-3.5 right-3.5 z-10 inline-flex items-center gap-1.5 rounded-full bg-black/55 text-white px-3.5 py-1.5 text-xs font-medium backdrop-blur-md">
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                    Change photo
+                    {compressing ? 'Optimizing…' : 'Change photo'}
                   </span>
                 </>
               ) : (
@@ -251,13 +289,13 @@ export function ReportPage() {
             {/* Top Floating Hint & Locate Button */}
             <div className="absolute top-3 inset-x-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
               <span
-                className="rounded-full px-3 py-1.5 text-xs font-medium backdrop-blur-md"
+                className="rounded-full px-3 py-1.5 text-xs font-medium backdrop-blur-md truncate"
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--surface) 88%, transparent)',
-                  color: 'var(--on-surface-variant)',
+                  color: locationNotice ? 'var(--error)' : 'var(--on-surface-variant)',
                 }}
               >
-                Tap map to pin
+                {locationNotice || 'Tap map to pin'}
               </span>
 
               <button
@@ -294,7 +332,10 @@ export function ReportPage() {
                   autoComplete="street-address"
                   maxLength={180}
                   value={address}
-                  onChange={(e) => setAddress(e.target.value)}
+                  onChange={(e) => {
+                    geocodeSeqRef.current += 1;
+                    setAddress(e.target.value);
+                  }}
                   placeholder="Street, area, or landmark"
                   className="w-full bg-transparent outline-none text-xs sm:text-sm font-medium"
                 />

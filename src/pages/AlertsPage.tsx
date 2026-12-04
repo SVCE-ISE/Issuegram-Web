@@ -29,6 +29,13 @@ export function AlertsPage() {
   const { notifications, notificationsLoading, unreadCount } = useData();
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const goBack = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) navigate(-1);
+    else navigate('/');
+  };
 
   const grouped = useMemo(() => {
     const map: Record<'Today' | 'Yesterday' | 'Earlier', AppNotification[]> = {
@@ -48,8 +55,11 @@ export function AlertsPage() {
 
   const handleMarkAllRead = async () => {
     setBusy(true);
+    setActionError(null);
     try {
       await markAllNotificationsRead(notifications);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Couldn't mark alerts as read.");
     } finally {
       setBusy(false);
     }
@@ -58,8 +68,11 @@ export function AlertsPage() {
   const handleClearAll = async () => {
     setConfirmClearOpen(false);
     setBusy(true);
+    setActionError(null);
     try {
       await clearAllNotifications(notifications);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Couldn't clear alerts.");
     } finally {
       setBusy(false);
     }
@@ -72,13 +85,30 @@ export function AlertsPage() {
     >
       <button
         type="button"
-        onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+        onClick={goBack}
         aria-label="Back"
         className="inline-flex md:hidden h-11 w-11 items-center justify-center rounded-full cursor-pointer"
         style={{ backgroundColor: 'var(--surface-high)', color: 'var(--on-surface)' }}
       >
         <ArrowLeft className="h-5 w-5" aria-hidden="true" />
       </button>
+
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-2xl px-4 py-3 text-sm flex items-center justify-between gap-2"
+          style={{ backgroundColor: 'var(--error-container)', color: 'var(--on-error-container)' }}
+        >
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="text-xs font-semibold cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1

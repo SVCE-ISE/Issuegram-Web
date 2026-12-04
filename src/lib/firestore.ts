@@ -100,6 +100,10 @@ export function subscribeIssueById(
   onError?: (err: Error) => void,
 ): Unsubscribe {
   const cleanId = ticketId.replace(/^#/, '').trim();
+  if (!cleanId) {
+    onChange(null);
+    return () => {};
+  }
   return onSnapshot(
     doc(db, 'issues', cleanId),
     (snap) => {
@@ -116,52 +120,66 @@ export function subscribeIssueById(
 export function subscribeReplies(
   ticketId: string,
   onChange: (replies: IssueReply[]) => void,
+  onError?: (err: Error) => void,
 ): Unsubscribe {
   const cleanId = ticketId.replace(/^#/, '').trim();
+  if (!cleanId) {
+    onChange([]);
+    return () => {};
+  }
   const q = query(collection(db, 'issues', cleanId, 'replies'), orderBy('createdAt', 'asc'));
-  return onSnapshot(q, (snap) => {
-    const list: IssueReply[] = snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        senderId: typeof data.senderId === 'string' ? data.senderId : '',
-        senderName: typeof data.senderName === 'string' ? data.senderName : 'User',
-        isAdmin: data.isAdmin === true,
-        message: typeof data.message === 'string' ? data.message : '',
-        createdAt: typeof data.createdAt === 'string' ? data.createdAt : new Date().toISOString(),
-      };
-    });
-    onChange(list);
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: IssueReply[] = snap.docs.map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          senderId: typeof data.senderId === 'string' ? data.senderId : '',
+          senderName: typeof data.senderName === 'string' ? data.senderName : 'User',
+          isAdmin: data.isAdmin === true,
+          message: typeof data.message === 'string' ? data.message : '',
+          createdAt: typeof data.createdAt === 'string' ? data.createdAt : new Date().toISOString(),
+        };
+      });
+      onChange(list);
+    },
+    (err) => onError?.(err),
+  );
 }
 
 export function subscribeNotifications(
   userId: string,
   onChange: (notifications: AppNotification[]) => void,
+  onError?: (err: Error) => void,
 ): Unsubscribe {
   const q = query(collection(db, 'notifications'), where('userId', '==', userId));
-  return onSnapshot(q, (snap) => {
-    const items: AppNotification[] = snap.docs
-      .map((d) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          ticketId: typeof data.ticketId === 'string' ? data.ticketId : '',
-          userId: typeof data.userId === 'string' ? data.userId : '',
-          actorId: typeof data.actorId === 'string' ? data.actorId : undefined,
-          title: typeof data.title === 'string' ? data.title : 'Update',
-          issueTitle: typeof data.issueTitle === 'string' ? data.issueTitle : (typeof data.title === 'string' ? data.title : 'Issue'),
-          status: normalizeStatus(data.status),
-          kind: (data.kind === 'Reply' ? 'Reply' : 'Status') as 'Status' | 'Reply',
-          message: typeof data.message === 'string' ? data.message : '',
-          createdAt: typeof data.createdAt === 'string' ? data.createdAt : new Date().toISOString(),
-          isRead: data.isRead === true,
-        };
-      })
-      .filter((n) => !n.actorId || n.actorId !== userId)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    onChange(items);
-  });
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items: AppNotification[] = snap.docs
+        .map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            ticketId: typeof data.ticketId === 'string' ? data.ticketId : '',
+            userId: typeof data.userId === 'string' ? data.userId : '',
+            actorId: typeof data.actorId === 'string' ? data.actorId : undefined,
+            title: typeof data.title === 'string' ? data.title : 'Update',
+            issueTitle: typeof data.issueTitle === 'string' ? data.issueTitle : (typeof data.title === 'string' ? data.title : 'Issue'),
+            status: normalizeStatus(data.status),
+            kind: (data.kind === 'Reply' ? 'Reply' : 'Status') as 'Status' | 'Reply',
+            message: typeof data.message === 'string' ? data.message : '',
+            createdAt: typeof data.createdAt === 'string' ? data.createdAt : new Date().toISOString(),
+            isRead: data.isRead === true,
+          };
+        })
+        .filter((n) => !n.actorId || n.actorId !== userId)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      onChange(items);
+    },
+    (err) => onError?.(err),
+  );
 }
 
 export async function resolveUserDisplayName(userId: string): Promise<string | null> {
@@ -390,14 +408,18 @@ export async function postIssueReply(params: {
   }
 }
 
+const BATCH_CHUNK_SIZE = 450;
+
 export async function markAllNotificationsRead(notifications: AppNotification[]): Promise<void> {
   const unread = notifications.filter((n) => !n.isRead);
   if (unread.length === 0) return;
-  const batch = writeBatch(db);
-  for (const n of unread) {
-    batch.update(doc(db, 'notifications', n.id), { isRead: true });
+  for (let i = 0; i < unread.length; i += BATCH_CHUNK_SIZE) {
+    const batch = writeBatch(db);
+    for (const n of unread.slice(i, i + BATCH_CHUNK_SIZE)) {
+      batch.update(doc(db, 'notifications', n.id), { isRead: true });
+    }
+    await batch.commit();
   }
-  await batch.commit();
 }
 
 export async function markNotificationRead(id: string): Promise<void> {
@@ -406,11 +428,13 @@ export async function markNotificationRead(id: string): Promise<void> {
 
 export async function clearAllNotifications(notifications: AppNotification[]): Promise<void> {
   if (notifications.length === 0) return;
-  const batch = writeBatch(db);
-  for (const n of notifications) {
-    batch.delete(doc(db, 'notifications', n.id));
+  for (let i = 0; i < notifications.length; i += BATCH_CHUNK_SIZE) {
+    const batch = writeBatch(db);
+    for (const n of notifications.slice(i, i + BATCH_CHUNK_SIZE)) {
+      batch.delete(doc(db, 'notifications', n.id));
+    }
+    await batch.commit();
   }
-  await batch.commit();
 }
 
 export async function updateUserProfileFields(

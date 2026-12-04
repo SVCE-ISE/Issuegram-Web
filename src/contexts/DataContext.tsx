@@ -46,10 +46,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
       return;
     }
     setNotificationsLoading(true);
-    const unsub = subscribeNotifications(profile.id, (list) => {
-      setNotifications(list);
-      setNotificationsLoading(false);
-    });
+    const unsub = subscribeNotifications(
+      profile.id,
+      (list) => {
+        setNotifications(list);
+        setNotificationsLoading(false);
+      },
+      () => {
+        setNotificationsLoading(false);
+      },
+    );
     return () => unsub();
   }, [profile?.id]);
 

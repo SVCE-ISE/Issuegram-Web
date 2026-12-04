@@ -25,6 +25,7 @@ interface CivicMapViewProps {
   enableClustering?: boolean;
   markers?: MapMarkerSpec[];
   onMarkerClick?: (id: string) => void;
+  onClusterSelect?: (ids: string[]) => void;
   onMapClick?: (lat: number, lng: number) => void;
   onReady?: (controls: { panTo: (lat: number, lng: number, zoom?: number) => void }) => void;
   className?: string;
@@ -43,6 +44,7 @@ export function CivicMapView({
   enableClustering = false,
   markers = [],
   onMarkerClick,
+  onClusterSelect,
   onMapClick,
   onReady,
   className = 'h-full w-full',
@@ -53,6 +55,8 @@ export function CivicMapView({
 
   const onMarkerClickRef = useRef(onMarkerClick);
   onMarkerClickRef.current = onMarkerClick;
+  const onClusterSelectRef = useRef(onClusterSelect);
+  onClusterSelectRef.current = onClusterSelect;
   const onMapClickRef = useRef(onMapClick);
   onMapClickRef.current = onMapClick;
   const onReadyRef = useRef(onReady);
@@ -179,10 +183,12 @@ export function CivicMapView({
             const ne = bounds.getNorthEast();
             const sw = bounds.getSouthWest();
             const isSameSpot =
-              Math.abs(ne.lat() - sw.lat()) < 0.0001 && Math.abs(ne.lng() - sw.lng()) < 0.0001;
-            if (isSameSpot) {
+              Math.abs(ne.lat() - sw.lat()) < 0.00015 && Math.abs(ne.lng() - sw.lng()) < 0.00015;
+            const currentZ = map.getZoom() ?? 13;
+            if (isSameSpot || currentZ >= 17) {
               map.panTo({ lat: item.lat, lng: item.lng });
-              map.setZoom(Math.min(18, (map.getZoom() ?? 13) + 2));
+              if (currentZ < 16) map.setZoom(16);
+              onClusterSelectRef.current?.(item.markers.map((pt) => pt.id));
             } else {
               map.fitBounds(bounds, 72);
             }
@@ -256,8 +262,18 @@ export function CivicMapView({
       });
     });
 
+    const el = containerRef.current;
+    let observer: ResizeObserver | null = null;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        lMapRef.current?.map?.invalidateSize();
+      });
+      observer.observe(el);
+    }
+
     return () => {
       cancelled = true;
+      observer?.disconnect();
       lMapRef.current?.map?.remove();
       lMapRef.current = null;
       lTileRef.current = null;
@@ -306,7 +322,16 @@ export function CivicMapView({
               return;
             }
             const bounds = L.latLngBounds(item.markers.map((pt) => [pt.lat, pt.lng]));
-            map.fitBounds(bounds.pad(0.25), { maxZoom: 16 });
+            const ne = bounds.getNorthEast();
+            const sw = bounds.getSouthWest();
+            const isSameSpot =
+              Math.abs(ne.lat - sw.lat) < 0.00015 && Math.abs(ne.lng - sw.lng) < 0.00015;
+            if (isSameSpot || map.getZoom() >= 17) {
+              map.flyTo([item.lat, item.lng], Math.max(map.getZoom(), 16), { duration: 0.35 });
+              onClusterSelectRef.current?.(item.markers.map((pt) => pt.id));
+            } else {
+              map.fitBounds(bounds.pad(0.25), { maxZoom: 16 });
+            }
           });
         }
         marker.addTo(group);

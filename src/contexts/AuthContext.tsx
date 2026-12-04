@@ -2,12 +2,13 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import {
   deleteUser,
   onAuthStateChanged,
+  reauthenticateWithPopup,
   signInWithPopup,
   signOut as firebaseSignOut,
   updateProfile,
   type User as FirebaseUser,
 } from 'firebase/auth';
-import { doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore';
 import { auth, db, googleProvider, OWNER_ADMIN_PANEL_UID } from '../lib/firebase';
 import { updateUserProfileFields } from '../lib/firestore';
 import type { UserProfile } from '../types/models';
@@ -132,8 +133,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await updateUserProfileFields(auth.currentUser.uid, { avatarUrl: dataUri });
       },
       deleteCurrentAccount: async () => {
-        if (!auth.currentUser) return;
-        await deleteUser(auth.currentUser);
+        const user = auth.currentUser;
+        if (!user) return;
+        const uid = user.uid;
+        try {
+          await deleteDoc(doc(db, 'users', uid)).catch(() => {});
+          await deleteUser(user);
+        } catch (err: unknown) {
+          const code = (err as { code?: string })?.code || '';
+          if (code === 'auth/requires-recent-login') {
+            await reauthenticateWithPopup(user, googleProvider);
+            await deleteDoc(doc(db, 'users', uid)).catch(() => {});
+            await deleteUser(user);
+            return;
+          }
+          throw err;
+        }
       },
     }),
     [firebaseUser, profile, loading],

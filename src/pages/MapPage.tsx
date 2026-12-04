@@ -21,10 +21,26 @@ export function MapPage() {
   const [satellite, setSatellite] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(() => searchParams.get('ticket'));
+  const [clusterIssueIds, setClusterIssueIds] = useState<string[] | null>(null);
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
 
   const controlsRef = useRef<{ panTo: (lat: number, lng: number, zoom?: number) => void } | null>(
     null,
   );
+
+  useEffect(
+    () => () => {
+      if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    },
+    [],
+  );
+
+  const showLocationNotice = (msg: string) => {
+    setLocationNotice(msg);
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = window.setTimeout(() => setLocationNotice(null), 4000);
+  };
 
   const filteredIssues = useMemo(() => {
     const q = searchText.trim().toLowerCase();
@@ -48,6 +64,12 @@ export function MapPage() {
     () => filteredIssues.find((i) => i.ticketId === selectedId) || null,
     [filteredIssues, selectedId],
   );
+
+  const clusterIssues = useMemo(() => {
+    if (!clusterIssueIds || clusterIssueIds.length === 0) return [];
+    const byId = new Map(filteredIssues.map((i) => [i.ticketId, i]));
+    return clusterIssueIds.map((id) => byId.get(id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+  }, [filteredIssues, clusterIssueIds]);
 
   const initialView = useMemo(() => {
     const paramLat = Number(searchParams.get('lat'));
@@ -85,6 +107,7 @@ export function MapPage() {
 
   const handleSelectIssue = useCallback(
     (id: string) => {
+      setClusterIssueIds(null);
       setSelectedId(id);
       const hit = filteredIssues.find((i) => i.ticketId === id);
       if (hit) controlsRef.current?.panTo(hit.latitude, hit.longitude, 15);
@@ -92,11 +115,31 @@ export function MapPage() {
     [filteredIssues],
   );
 
+  const handleClusterSelect = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    if (ids.length === 1) {
+      setClusterIssueIds(null);
+      setSelectedId(ids[0]);
+      return;
+    }
+    setSelectedId(null);
+    setClusterIssueIds(ids);
+  }, []);
+
   const handleLocateMe = () => {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) {
+      showLocationNotice('Location is not supported by this browser.');
+      return;
+    }
     navigator.geolocation.getCurrentPosition(
-      (pos) => controlsRef.current?.panTo(pos.coords.latitude, pos.coords.longitude, 16),
-      () => {},
+      (pos) => {
+        setLocationNotice(null);
+        controlsRef.current?.panTo(pos.coords.latitude, pos.coords.longitude, 16);
+      },
+      () => {
+        showLocationNotice('Location unavailable. Check browser permissions.');
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
     );
   };
 
@@ -177,7 +220,10 @@ export function MapPage() {
                     key={chip.id}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => setFilter(chip.id)}
+                    onClick={() => {
+                      setFilter(chip.id);
+                      setClusterIssueIds(null);
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
                     style={{
                       backgroundColor: active ? 'var(--primary)' : 'var(--surface-low)',
@@ -276,7 +322,11 @@ export function MapPage() {
           enableClustering
           markers={markers}
           onMarkerClick={handleSelectIssue}
-          onMapClick={() => setSelectedId(null)}
+          onClusterSelect={handleClusterSelect}
+          onMapClick={() => {
+            setSelectedId(null);
+            setClusterIssueIds(null);
+          }}
           onReady={(c) => {
             controlsRef.current = c;
             if (!centeredOnceRef.current && issues.length > 0 && !searchParams.get('lat')) {
@@ -314,7 +364,10 @@ export function MapPage() {
                     key={chip.id}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => setFilter(chip.id)}
+                    onClick={() => {
+                      setFilter(chip.id);
+                      setClusterIssueIds(null);
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold shadow-sm backdrop-blur-md transition-colors whitespace-nowrap cursor-pointer"
                     style={{
                       backgroundColor: active
@@ -356,13 +409,28 @@ export function MapPage() {
           </button>
         </div>
 
+        {/* Location Notice Toast */}
+        {locationNotice && (
+          <div
+            role="status"
+            className="absolute top-16 left-1/2 -translate-x-1/2 z-[410] rounded-full px-4 py-2 text-xs font-medium shadow-md backdrop-blur-md whitespace-nowrap"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--surface) 95%, transparent)',
+              color: 'var(--on-surface)',
+              border: '1px solid var(--outline-variant)',
+            }}
+          >
+            {locationNotice}
+          </div>
+        )}
+
         {/* My Location FAB */}
         <button
           type="button"
           onClick={handleLocateMe}
           aria-label="Center on my location"
           className={`absolute right-4 z-[400] inline-flex h-11 w-11 items-center justify-center rounded-full shadow-md transition-all cursor-pointer ${
-            selectedIssue ? 'bottom-32' : 'bottom-7'
+            clusterIssues.length > 0 ? 'bottom-64' : selectedIssue ? 'bottom-32' : 'bottom-7'
           }`}
           style={{
             backgroundColor: 'var(--surface)',
@@ -373,8 +441,82 @@ export function MapPage() {
           <Crosshair className="h-5 w-5" aria-hidden="true" />
         </button>
 
+        {/* Multi-Issue Cluster Picker Card (for overlapping / same-spot issues) */}
+        {clusterIssues.length > 0 && (
+          <div className="absolute bottom-7 inset-x-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-md z-[400]">
+            <div
+              className="rounded-[22px] p-3 shadow-lg space-y-2"
+              style={{
+                backgroundColor: 'var(--surface-low)',
+                border: '1px solid var(--outline-variant)',
+              }}
+            >
+              <div className="flex items-center justify-between px-1">
+                <p className="text-xs font-semibold">
+                  {clusterIssues.length} reports at this location
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setClusterIssueIds(null)}
+                  aria-label="Close list"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full cursor-pointer"
+                  style={{ color: 'var(--on-surface-variant)' }}
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="scroll-pane max-h-44 space-y-1.5 pe-0.5">
+                {clusterIssues.map((item) => (
+                  <Link
+                    key={item.ticketId}
+                    to={`/issue/${encodeURIComponent(item.ticketId)}`}
+                    className="flex items-center gap-2.5 rounded-2xl p-2 transition-opacity hover:opacity-90"
+                    style={{ backgroundColor: 'var(--surface-container)' }}
+                  >
+                    <div
+                      className="h-11 w-11 rounded-xl overflow-hidden shrink-0"
+                      style={{ backgroundColor: 'var(--surface-high)' }}
+                    >
+                      {item.photoUri ? (
+                        <img
+                          src={item.photoUri}
+                          alt={item.title}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : null}
+                    </div>
+                    <div className="flex-1 min-w-0 space-y-0.5">
+                      <p className="text-xs font-semibold truncate">{item.title}</p>
+                      <p
+                        className="flex items-center gap-1.5 text-[11px] truncate"
+                        style={{ color: 'var(--on-surface-variant)' }}
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full shrink-0"
+                          style={{
+                            backgroundColor:
+                              item.status === 'Resolved' ? 'var(--positive)' : 'var(--primary)',
+                          }}
+                        />
+                        <span className="truncate">
+                          {STATUS_LABELS[item.status]} · #{item.ticketId}
+                        </span>
+                      </p>
+                    </div>
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: 'var(--on-surface-variant)', opacity: 0.65 }}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Compact Horizontal Preview Card */}
-        {selectedIssue && (
+        {!clusterIssues.length && selectedIssue && (
           <div className="absolute bottom-7 inset-x-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-md z-[400]">
             <Link
               to={`/issue/${encodeURIComponent(selectedIssue.ticketId)}`}
