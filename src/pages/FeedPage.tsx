@@ -62,7 +62,7 @@ export function FeedPage() {
 
   return (
     <div
-      className="max-w-[1440px] mx-auto pt-3 md:pt-5 pb-6 space-y-4 md:space-y-5"
+      className="max-w-[1440px] mx-auto min-h-[calc(100dvh-var(--bottom-nav-height))] md:min-h-dvh flex flex-col gap-4 md:gap-5 pt-3 md:pt-5 pb-6"
       style={{ paddingInline: 'var(--page-gutter)' }}
     >
       {/* Mobile Compact Header */}
@@ -293,7 +293,7 @@ export function FeedPage() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="min-h-[56vh] flex flex-col items-center justify-center px-6 py-12 text-center">
+        <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
           <div className="max-w-xs flex flex-col items-center gap-3">
             <span
               className="inline-flex h-12 w-12 items-center justify-center rounded-2xl"
@@ -307,7 +307,7 @@ export function FeedPage() {
             <p className="text-sm font-semibold">
               {queryText || statusFilter !== 'all' ? 'No matching reports' : 'No reports yet'}
             </p>
-            {queryText || statusFilter !== 'all' ? (
+            {(queryText || statusFilter !== 'all') && (
               <button
                 type="button"
                 onClick={() => {
@@ -322,18 +322,6 @@ export function FeedPage() {
               >
                 Reset filters
               </button>
-            ) : (
-              <Link
-                to="/report"
-                className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-opacity hover:opacity-90"
-                style={{
-                  backgroundColor: 'var(--primary)',
-                  color: 'var(--on-primary)',
-                }}
-              >
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Report an issue</span>
-              </Link>
             )}
           </div>
         </div>
