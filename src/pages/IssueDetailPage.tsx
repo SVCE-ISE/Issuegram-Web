@@ -267,7 +267,7 @@ export function IssueDetailPage() {
         </button>
         <div
           className="rounded-3xl p-10 text-center"
-          style={{ backgroundColor: 'var(--surface-low)', border: '1px solid var(--outline-variant)' }}
+          style={{ backgroundColor: 'var(--surface-low)' }}
         >
           <p className="text-base font-semibold">Issue not found</p>
         </div>
@@ -281,39 +281,44 @@ export function IssueDetailPage() {
   const isResolved = issue.status === 'Resolved';
 
   return (
-    <div className="lg:h-dvh lg:w-full lg:max-w-[1600px] lg:mx-auto sm:p-4 xl:p-5">
+    <div className="lg:h-dvh lg:overflow-hidden lg:w-full lg:max-w-[1600px] lg:mx-auto sm:p-5 xl:p-6">
       {/*
-        Clean 16:9 Bento Grid (>= 1024px) — 2 spacious columns, zero cramped strips:
-        - Left (7/12):  [Hero Cinema Photo (62%)]
-                        [Description (50%) | Live Map (50%) (38%)]
-        - Right (5/12): [Horizontal 5-Step Status Stepper + Admin CTA]
-                        [Full-Height Real-Time Conversation (flex-1)]
+        Calm 16:9 Bento Grid (>= 1024px) — locked strictly to 100dvh with soft tonal elevation & zero harsh borders:
+        - Left (7/12):  Row 1 (1.3fr) Cinema Hero Photo (absolute inset-0 so portrait photos never blow out height)
+                        Row 2 (0.7fr) Equal 50/50 Description + Live Google Map
+        - Right (5/12): Compact Horizontal 5-Step Status + Seamless Full-Height Conversation
       */}
-      <div className="flex flex-col gap-4 lg:h-full lg:grid lg:grid-cols-12 lg:gap-4">
-        {/* LEFT BENTO COLUMN (7 cols): Hero Photo + Bottom 2-Card Pair */}
-        <div className="flex flex-col gap-4 min-w-0 lg:col-span-7 lg:h-full">
-          {/* BENTO 1: Cinema Hero Photo */}
-          <article className="relative overflow-hidden bg-black h-[320px] sm:h-[380px] sm:rounded-[28px] lg:h-auto lg:flex-[1.35] lg:min-h-0">
+      <div className="flex flex-col gap-5 lg:h-full lg:min-h-0 lg:grid lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:gap-5">
+        {/* LEFT COLUMN (7 cols): Locked 2-Row Bento */}
+        <div className="flex flex-col gap-5 min-w-0 lg:col-span-7 lg:h-full lg:min-h-0 lg:grid lg:grid-rows-[minmax(0,1.28fr)_minmax(0,0.72fr)] lg:gap-5">
+          {/* BENTO 1: Cinema Hero Photo (strictly bounded inside row 1) */}
+          <article
+            className="relative overflow-hidden h-[300px] sm:h-[360px] sm:rounded-[28px] lg:h-full lg:min-h-0"
+            style={{ backgroundColor: 'var(--surface-lowest)' }}
+          >
             {issue.photoUri ? (
               <img
                 src={issue.photoUri}
                 alt={issue.title}
                 fetchPriority="high"
-                className="h-full w-full object-cover"
+                className="absolute inset-0 h-full w-full object-cover"
               />
             ) : (
-              <div className="h-full w-full flex items-center justify-center text-sm text-white/65">
+              <div
+                className="h-full w-full flex items-center justify-center text-sm"
+                style={{ color: 'var(--on-surface-variant)' }}
+              >
                 No photo
               </div>
             )}
 
-            {/* Floating Glass Controls */}
-            <div className="absolute top-0 inset-x-0 flex items-center justify-between p-4">
+            {/* Soft Glass Action Bar */}
+            <div className="relative z-10 flex items-center justify-between p-4">
               <button
                 type="button"
                 onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
                 aria-label="Go back"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-black/70 cursor-pointer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/65 cursor-pointer"
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -324,7 +329,7 @@ export function IssueDetailPage() {
                   onClick={handleLike}
                   aria-pressed={isLiked}
                   aria-label={isLiked ? 'Unlike issue' : 'Like issue'}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-black/70 cursor-pointer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/65 cursor-pointer"
                 >
                   <ThumbsUp
                     className="h-4 w-4"
@@ -338,7 +343,7 @@ export function IssueDetailPage() {
                   type="button"
                   onClick={handleShare}
                   aria-label="Share issue"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition-colors hover:bg-black/70 cursor-pointer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/65 cursor-pointer"
                 >
                   {copied ? (
                     <Check className="h-4 w-4 text-emerald-300" aria-hidden="true" />
@@ -349,21 +354,21 @@ export function IssueDetailPage() {
               </div>
             </div>
 
-            {/* Bottom Title Scrim */}
+            {/* Gentle Bottom Gradient & Title */}
             <div
-              className="absolute bottom-0 inset-x-0 p-5 pt-20"
+              className="absolute bottom-0 inset-x-0 z-10 p-5 pt-20"
               style={{
                 background:
-                  'linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.42) 55%, transparent 100%)',
+                  'linear-gradient(to top, rgba(7,12,13,0.88) 0%, rgba(7,12,13,0.38) 58%, transparent 100%)',
               }}
             >
               <div className="flex items-center gap-2 mb-1.5">
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-md"
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-md"
                   style={{
                     backgroundColor: isResolved
                       ? 'color-mix(in srgb, var(--positive-container) 92%, transparent)'
-                      : 'rgba(255,255,255,0.18)',
+                      : 'rgba(255,255,255,0.16)',
                     color: isResolved ? 'var(--on-positive-container)' : '#ffffff',
                   }}
                 >
@@ -373,7 +378,7 @@ export function IssueDetailPage() {
                   />
                   {STATUS_LABELS[issue.status]}
                 </span>
-                <span className="text-xs font-medium text-white/80">
+                <span className="text-xs text-white/75">
                   #{issue.ticketId} · {issue.category}
                 </span>
               </div>
@@ -383,52 +388,47 @@ export function IssueDetailPage() {
             </div>
           </article>
 
-          {/* BOTTOM PAIR: Equal 50/50 Bento Tiles (Description + Live Map) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 px-4 sm:px-0 lg:flex-[0.65] lg:min-h-0">
-            {/* BENTO 2: Description & Reporter/Date */}
+          {/* BOTTOM ROW: Calm 50/50 Bento Pair (Description + Live Map) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 px-4 sm:px-0 lg:h-full lg:min-h-0">
+            {/* BENTO 2: Description & Quiet Metadata */}
             <section
               aria-label="Description"
-              className="rounded-[28px] p-5 flex flex-col justify-between gap-3 min-h-[160px] lg:min-h-0 lg:h-full"
-              style={{
-                backgroundColor: 'var(--surface-low)',
-                border: '1px solid var(--outline-variant)',
-              }}
+              className="rounded-[28px] p-5 flex flex-col justify-between gap-3 min-h-[150px] lg:min-h-0 lg:h-full"
+              style={{ backgroundColor: 'var(--surface-low)' }}
             >
               <div className="scroll-pane flex-1 min-h-0">
-                <p className="text-sm sm:text-[15px] leading-relaxed">
+                <p
+                  className="text-sm sm:text-[15px] leading-relaxed"
+                  style={{ color: 'var(--on-surface)' }}
+                >
                   {issue.description || issue.title}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-2 shrink-0">
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium"
-                  style={{ backgroundColor: 'var(--surface-container)' }}
-                >
-                  <UserIcon className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--primary)' }} aria-hidden="true" />
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs shrink-0"
+                style={{ color: 'var(--on-surface-variant)' }}
+              >
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  <UserIcon className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
                   <span className="truncate max-w-[140px]">{reporterDisplay}</span>
                 </span>
-
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium tabular-nums"
-                  style={{ backgroundColor: 'var(--surface-container)' }}
-                >
-                  <Calendar className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--primary)' }} aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 tabular-nums shrink-0">
+                  <Calendar className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
                   {formatDateOnly(issue.createdAt)}
                 </span>
               </div>
             </section>
 
-            {/* BENTO 3: Full-Bleed Live Google Map Tile */}
+            {/* BENTO 3: Full-Bleed Live Google Map */}
             <section
               aria-label="Location"
-              className="relative rounded-[28px] overflow-hidden min-h-[190px] lg:min-h-0 lg:h-full"
-              style={{
-                backgroundColor: 'var(--surface-low)',
-                border: '1px solid var(--outline-variant)',
-              }}
+              className="relative rounded-[28px] overflow-hidden min-h-[180px] lg:min-h-0 lg:h-full"
+              style={{ backgroundColor: 'var(--surface-low)' }}
             >
-              <MiniMapPreview lat={issue.latitude} lng={issue.longitude} />
+              <div className="absolute inset-0">
+                <MiniMapPreview lat={issue.latitude} lng={issue.longitude} />
+              </div>
 
               <Link
                 to={`/map?lat=${issue.latitude}&lng=${issue.longitude}&ticket=${encodeURIComponent(issue.ticketId)}`}
@@ -437,26 +437,24 @@ export function IssueDetailPage() {
               >
                 <div className="flex justify-end">
                   <span
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold shadow-sm backdrop-blur-md"
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium backdrop-blur-md"
                     style={{
-                      backgroundColor: 'color-mix(in srgb, var(--surface) 92%, transparent)',
-                      color: 'var(--primary)',
-                      border: '1px solid var(--outline-variant)',
+                      backgroundColor: 'color-mix(in srgb, var(--surface) 88%, transparent)',
+                      color: 'var(--on-surface)',
                     }}
                   >
                     Map
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    <ExternalLink className="h-3 w-3 opacity-75" aria-hidden="true" />
                   </span>
                 </div>
 
                 <div
-                  className="flex items-center gap-2 rounded-2xl px-3 py-2 shadow-sm backdrop-blur-md"
+                  className="flex items-center gap-2 rounded-2xl px-3 py-2 backdrop-blur-md"
                   style={{
-                    backgroundColor: 'color-mix(in srgb, var(--surface) 92%, transparent)',
-                    border: '1px solid var(--outline-variant)',
+                    backgroundColor: 'color-mix(in srgb, var(--surface) 88%, transparent)',
                   }}
                 >
-                  <MapPin className="h-4 w-4 shrink-0" style={{ color: 'var(--primary)' }} aria-hidden="true" />
+                  <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--primary)' }} aria-hidden="true" />
                   <p className="text-xs font-medium truncate">
                     {issue.locationName || `${issue.latitude.toFixed(4)}, ${issue.longitude.toFixed(4)}`}
                   </p>
@@ -466,16 +464,13 @@ export function IssueDetailPage() {
           </div>
         </div>
 
-        {/* RIGHT BENTO COLUMN (5 cols): Horizontal Status Stepper + Full-Height Conversation */}
-        <div className="flex flex-col gap-4 px-4 sm:px-0 min-w-0 lg:col-span-5 lg:h-full">
-          {/* BENTO 4: Sleek Horizontal 5-Step Status Card */}
+        {/* RIGHT COLUMN (5 cols): Calm Status Card + Seamless Full-Height Conversation */}
+        <div className="flex flex-col gap-5 px-4 sm:px-0 min-w-0 lg:col-span-5 lg:h-full lg:min-h-0">
+          {/* BENTO 4: Calm Horizontal 5-Step Status */}
           <section
             aria-labelledby="status-heading"
-            className="rounded-[28px] p-4 sm:p-5 space-y-4 shrink-0"
-            style={{
-              backgroundColor: 'var(--surface-low)',
-              border: '1px solid var(--outline-variant)',
-            }}
+            className="rounded-[28px] p-5 space-y-3.5 shrink-0"
+            style={{ backgroundColor: 'var(--surface-low)' }}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -492,7 +487,6 @@ export function IssueDetailPage() {
               </span>
             </div>
 
-            {/* Horizontal Connected 5-Step Progress Track */}
             <ol className="grid grid-cols-5 gap-1.5" aria-label="Status timeline">
               {timeline.map((step, idx) => {
                 const done = idx <= activeStepIdx;
@@ -511,10 +505,10 @@ export function IssueDetailPage() {
                       }}
                     />
                     <span
-                      className={`text-[11px] truncate max-w-full ${current ? 'font-semibold' : 'font-medium'}`}
+                      className={`text-[11px] truncate max-w-full ${current ? 'font-semibold' : 'font-normal'}`}
                       style={{
                         color: done ? 'var(--on-surface)' : 'var(--on-surface-variant)',
-                        opacity: done ? 1 : 0.5,
+                        opacity: done ? 0.95 : 0.48,
                       }}
                       title={`${STATUS_LABELS[step.status]} · ${formatEventTime(step.at)}`}
                     >
@@ -525,25 +519,24 @@ export function IssueDetailPage() {
               })}
             </ol>
 
-            {/* Admin Single-Tap Progression Button */}
             {isAdmin && (
-              <div>
+              <div className="pt-0.5">
                 {nextStatus ? (
                   <button
                     type="button"
                     disabled={updatingStatus}
                     onClick={handleAdvanceStatus}
-                    className="w-full h-11 rounded-2xl text-sm font-semibold transition-opacity disabled:opacity-60 cursor-pointer"
+                    className="w-full h-10 rounded-full text-xs font-semibold transition-opacity hover:opacity-95 disabled:opacity-60 cursor-pointer"
                     style={{
-                      backgroundColor: 'var(--primary)',
-                      color: 'var(--on-primary)',
+                      backgroundColor: 'var(--primary-container)',
+                      color: 'var(--on-primary-container)',
                     }}
                   >
                     {updatingStatus ? 'Updating…' : `Mark as ${STATUS_LABELS[nextStatus]}`}
                   </button>
                 ) : (
                   <p
-                    className="flex items-center justify-center gap-1.5 rounded-2xl py-2 text-xs font-medium"
+                    className="flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-medium"
                     style={{
                       backgroundColor: 'var(--surface-container)',
                       color: 'var(--on-surface-variant)',
@@ -563,14 +556,11 @@ export function IssueDetailPage() {
             )}
           </section>
 
-          {/* BENTO 5: Spacious Real-Time Conversation (Fills Remaining Height) */}
+          {/* BENTO 5: Seamless Borderless Conversation (Zero Box-Inside-Box) */}
           <section
             aria-labelledby="conversation-heading"
-            className="rounded-[28px] p-4 sm:p-5 flex flex-col gap-3 min-h-[340px] lg:min-h-0 lg:flex-1"
-            style={{
-              backgroundColor: 'var(--surface-low)',
-              border: '1px solid var(--outline-variant)',
-            }}
+            className="rounded-[28px] p-5 flex flex-col gap-3 min-h-[320px] lg:min-h-0 lg:flex-1"
+            style={{ backgroundColor: 'var(--surface-low)' }}
           >
             <div className="flex items-center justify-between shrink-0">
               <h2 id="conversation-heading" className="text-sm font-semibold">
@@ -581,10 +571,7 @@ export function IssueDetailPage() {
               </span>
             </div>
 
-            <div
-              className="scroll-pane flex-1 min-h-0 rounded-2xl p-3.5"
-              style={{ backgroundColor: 'var(--surface)' }}
-            >
+            <div className="scroll-pane flex-1 min-h-0 pe-1">
               {chatItems.length === 0 ? (
                 <div className="h-full flex items-center justify-center py-8">
                   <p className="text-center text-xs" style={{ color: 'var(--on-surface-variant)' }}>
@@ -616,10 +603,10 @@ export function IssueDetailPage() {
                     return (
                       <div key={item.reply.id}>
                         {item.dayLabel && (
-                          <div className="text-center py-1.5">
+                          <div className="text-center py-2">
                             <span
                               className="text-[11px] font-medium"
-                              style={{ color: 'var(--on-surface-variant)', opacity: 0.7 }}
+                              style={{ color: 'var(--on-surface-variant)', opacity: 0.6 }}
                             >
                               {item.dayLabel}
                             </span>
@@ -652,7 +639,7 @@ export function IssueDetailPage() {
                           )}
 
                           <div
-                            className={`flex flex-col max-w-[80%] ${item.isMine ? 'items-end' : 'items-start'}`}
+                            className={`flex flex-col max-w-[82%] ${item.isMine ? 'items-end' : 'items-start'}`}
                           >
                             {item.showSender && (
                               <div className="flex items-center gap-1 px-1 mb-0.5 text-[11px]">
@@ -671,9 +658,11 @@ export function IssueDetailPage() {
                               className="px-3.5 py-2 text-sm leading-relaxed whitespace-pre-wrap break-words"
                               style={{
                                 backgroundColor: item.isMine
-                                  ? 'var(--primary)'
-                                  : 'var(--surface-high)',
-                                color: item.isMine ? 'var(--on-primary)' : 'var(--on-surface)',
+                                  ? 'var(--primary-container)'
+                                  : 'var(--surface-container)',
+                                color: item.isMine
+                                  ? 'var(--on-primary-container)'
+                                  : 'var(--on-surface)',
                                 borderRadius: item.isMine
                                   ? `18px 18px ${item.isGroupEnd ? '4px' : '18px'} 18px`
                                   : `18px 18px 18px ${item.isGroupEnd ? '4px' : '18px'}`,
@@ -685,7 +674,7 @@ export function IssueDetailPage() {
                             {item.isGroupEnd && (
                               <span
                                 className="px-1 mt-0.5 text-[10px]"
-                                style={{ color: 'var(--on-surface-variant)', opacity: 0.65 }}
+                                style={{ color: 'var(--on-surface-variant)', opacity: 0.55 }}
                               >
                                 {formatShortTime(item.reply.createdAt)}
                               </span>
@@ -711,7 +700,7 @@ export function IssueDetailPage() {
                   e.preventDefault();
                   handleSendReply();
                 }}
-                className="flex items-end gap-2 shrink-0"
+                className="flex items-end gap-2 pt-1 shrink-0"
               >
                 <label htmlFor="reply-composer" className="visually-hidden">
                   Reply message
@@ -736,7 +725,7 @@ export function IssueDetailPage() {
                   placeholder={isAdmin ? 'Reply…' : 'Write a reply…'}
                   className="flex-1 resize-none rounded-full px-4 py-2.5 text-sm outline-none max-h-24"
                   style={{
-                    backgroundColor: 'var(--surface-high)',
+                    backgroundColor: 'var(--surface-container)',
                     color: 'var(--on-surface)',
                   }}
                 />
@@ -744,9 +733,9 @@ export function IssueDetailPage() {
                   type="submit"
                   disabled={!draft.trim() || sendingReply}
                   aria-label="Send reply"
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-45 cursor-pointer"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40 cursor-pointer"
                   style={{
-                    backgroundColor: draft.trim() ? 'var(--primary)' : 'var(--surface-highest)',
+                    backgroundColor: draft.trim() ? 'var(--primary)' : 'var(--surface-high)',
                     color: draft.trim() ? 'var(--on-primary)' : 'var(--on-surface-variant)',
                   }}
                 >
