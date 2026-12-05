@@ -1,5 +1,4 @@
 import {
-  addDoc,
   arrayRemove,
   arrayUnion,
   collection,
@@ -345,26 +344,16 @@ export async function advanceIssueStatus(
     return { ...m, isCompleted: false };
   });
 
-  const meta = await runTransaction(db, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('Issue no longer exists.');
-    const remoteStatus = normalizeStatus(snap.data().status);
-    if (!canTransitionLinearly(remoteStatus, targetStatus)) {
-      throw new Error(`Timeline locked: cannot move from ${remoteStatus} to ${targetStatus}.`);
-    }
-    tx.update(ref, {
-      status: targetStatus,
-      milestones: updatedMilestones,
-      updatedAt: nowIso,
-    });
-    return {
-      reporterId: typeof snap.data().reporterId === 'string' ? snap.data().reporterId : '',
-      issueTitle: typeof snap.data().title === 'string' ? snap.data().title : issue.title,
-    };
+  // Commit status update + reporter notification in ONE atomic WriteBatch round-trip
+  // (Firestore security rules enforce strict forward-only isValidStatusTransition() server-side).
+  const batch = writeBatch(db);
+  batch.update(ref, {
+    status: targetStatus,
+    milestones: updatedMilestones,
+    updatedAt: nowIso,
   });
 
-  // Notify reporter (never self-notify admin)
-  if (meta.reporterId && meta.reporterId !== actorUid) {
+  if (issue.reporterId && issue.reporterId !== actorUid) {
     const statusMessages: Record<IssueStatus, string> = {
       Open: 'Report submitted',
       Acknowledged: 'Acknowledged by authority',
@@ -373,23 +362,21 @@ export async function advanceIssueStatus(
       Resolved: 'Marked as resolved',
       Reopened: 'Reopened for review',
     };
-    try {
-      await addDoc(collection(db, 'notifications'), {
-        ticketId: cleanId,
-        userId: meta.reporterId,
-        actorId: actorUid,
-        title: meta.issueTitle,
-        issueTitle: meta.issueTitle,
-        status: targetStatus,
-        kind: 'Status',
-        message: statusMessages[targetStatus] || targetStatus,
-        createdAt: nowIso,
-        isRead: false,
-      });
-    } catch {
-      // Non-blocking notification failure
-    }
+    batch.set(doc(collection(db, 'notifications')), {
+      ticketId: cleanId,
+      userId: issue.reporterId,
+      actorId: actorUid,
+      title: issue.title,
+      issueTitle: issue.title,
+      status: targetStatus,
+      kind: 'Status',
+      message: statusMessages[targetStatus] || targetStatus,
+      createdAt: nowIso,
+      isRead: false,
+    });
   }
+
+  await batch.commit();
 }
 
 export async function postIssueReply(params: {
@@ -406,7 +393,9 @@ export async function postIssueReply(params: {
     (params.user.isAdmin ? 'Civic Admin' : 'Reporter')
   ).slice(0, 80);
 
-  await addDoc(collection(db, 'issues', cleanId, 'replies'), {
+  // Commit reply + admin notification in ONE atomic WriteBatch round-trip.
+  const batch = writeBatch(db);
+  batch.set(doc(collection(db, 'issues', cleanId, 'replies')), {
     senderId: params.user.id,
     senderName,
     isAdmin: params.user.isAdmin,
@@ -415,24 +404,22 @@ export async function postIssueReply(params: {
   });
 
   if (params.user.isAdmin && params.issue.reporterId && params.issue.reporterId !== params.user.id) {
-    try {
-      await addDoc(collection(db, 'notifications'), {
-        ticketId: cleanId,
-        userId: params.issue.reporterId,
-        actorId: params.user.id,
-        senderName,
-        title: params.issue.title,
-        issueTitle: params.issue.title,
-        status: params.issue.status,
-        kind: 'Reply',
-        message: `${senderName}: ${trimmed.slice(0, 140)}`,
-        createdAt: nowIso,
-        isRead: false,
-      });
-    } catch {
-      // Non-blocking notification failure
-    }
+    batch.set(doc(collection(db, 'notifications')), {
+      ticketId: cleanId,
+      userId: params.issue.reporterId,
+      actorId: params.user.id,
+      senderName,
+      title: params.issue.title,
+      issueTitle: params.issue.title,
+      status: params.issue.status,
+      kind: 'Reply',
+      message: `${senderName}: ${trimmed.slice(0, 140)}`,
+      createdAt: nowIso,
+      isRead: false,
+    });
   }
+
+  await batch.commit();
 }
 
 const BATCH_CHUNK_SIZE = 450;
