@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Crosshair, ImagePlus, MapPin, Upload } from 'lucide-react';
+import { Check, Crosshair, ImagePlus, MapPin, Upload } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { CivicMapView } from '../components/CivicMapView';
 import { createIssue } from '../lib/firestore';
@@ -247,9 +247,9 @@ export function ReportPage() {
                       {photoError}
                     </span>
                   )}
-                  <span className="absolute bottom-3.5 right-3.5 z-10 inline-flex items-center gap-1.5 rounded-full bg-black/55 text-white px-3.5 py-1.5 text-xs font-medium backdrop-blur-md">
+                  <span className="absolute bottom-3.5 right-3.5 z-10 inline-flex items-center gap-1.5 rounded-full bg-black/62 text-white px-3.5 py-1.5 text-xs font-medium backdrop-blur-md">
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                    {compressing ? 'Optimizing…' : 'Change photo'}
+                    {compressing ? 'Optimizing…' : 'Change'}
                   </span>
                 </>
               ) : (
@@ -304,8 +304,8 @@ export function ReportPage() {
                 disabled={locating}
                 className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold backdrop-blur-md cursor-pointer transition-opacity hover:opacity-95"
                 style={{
-                  backgroundColor: 'color-mix(in srgb, var(--surface) 92%, transparent)',
-                  color: 'var(--primary)',
+                  backgroundColor: 'var(--primary-container)',
+                  color: 'var(--on-primary-container)',
                 }}
               >
                 <Crosshair className="h-3.5 w-3.5" aria-hidden="true" />
@@ -351,42 +351,45 @@ export function ReportPage() {
           style={{ backgroundColor: 'var(--surface-low)' }}
         >
           <div className="flex items-center justify-between shrink-0">
-            <h1 className="text-lg font-semibold tracking-tight">New Report</h1>
-            <span className="text-xs tabular-nums" style={{ color: 'var(--on-surface-variant)' }}>
-              {title.length}/100
-            </span>
+            <h1 className="text-lg font-semibold tracking-tight">New report</h1>
           </div>
 
-          <div className="scroll-pane flex-1 min-h-0 flex flex-col gap-4 pe-0.5">
+          <div className="scroll-pane flex-1 min-h-0 flex flex-col gap-3.5 pe-0.5">
             {/* Title */}
             <div className="shrink-0">
-              <label
-                htmlFor={titleId}
-                className="block text-xs font-medium mb-1.5"
-                style={{ color: 'var(--on-surface-variant)' }}
-              >
+              <label htmlFor={titleId} className="visually-hidden">
                 Title
               </label>
-              <input
-                ref={titleRef}
-                id={titleId}
-                name="title"
-                type="text"
-                required
-                minLength={3}
-                maxLength={100}
-                value={title}
-                aria-invalid={titleError ? 'true' : undefined}
-                aria-describedby={titleError ? `${titleId}-err` : undefined}
-                onBlur={() => setTouched((t) => ({ ...t, title: true }))}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Broken streetlight near junction"
-                className="w-full rounded-2xl px-4 py-3 text-sm"
-                style={{
-                  backgroundColor: 'var(--surface-container)',
-                  border: titleError ? '1.5px solid var(--error)' : '1.5px solid transparent',
-                }}
-              />
+              <div className="relative">
+                <input
+                  ref={titleRef}
+                  id={titleId}
+                  name="title"
+                  type="text"
+                  required
+                  minLength={3}
+                  maxLength={100}
+                  value={title}
+                  aria-invalid={titleError ? 'true' : undefined}
+                  aria-describedby={titleError ? `${titleId}-err` : undefined}
+                  onBlur={() => setTouched((t) => ({ ...t, title: true }))}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Title"
+                  className={`w-full rounded-2xl px-4 py-3 text-sm ${title.length > 0 ? 'pe-14' : ''}`}
+                  style={{
+                    backgroundColor: 'var(--surface-container)',
+                    border: titleError ? '1.5px solid var(--error)' : '1.5px solid transparent',
+                  }}
+                />
+                {title.length > 0 && (
+                  <span
+                    className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[11px] tabular-nums"
+                    style={{ color: 'var(--on-surface-variant)' }}
+                  >
+                    {title.length}/100
+                  </span>
+                )}
+              </div>
               {titleError && (
                 <p id={`${titleId}-err`} role="alert" className="text-xs mt-1.5" style={{ color: 'var(--error)' }}>
                   {titleError}
@@ -396,36 +399,37 @@ export function ReportPage() {
 
             {/* Description (expands gracefully to fill available calm space) */}
             <div className="flex-1 flex flex-col min-h-[120px]">
-              <div className="flex items-center justify-between mb-1.5">
-                <label
-                  htmlFor={descId}
-                  className="text-xs font-medium"
-                  style={{ color: 'var(--on-surface-variant)' }}
-                >
-                  Description
-                </label>
-                <span className="text-[11px] tabular-nums" style={{ color: 'var(--on-surface-variant)' }}>
-                  {description.length}/500
-                </span>
+              <label htmlFor={descId} className="visually-hidden">
+                Description
+              </label>
+              <div className="relative flex-1 flex flex-col">
+                <textarea
+                  ref={descRef}
+                  id={descId}
+                  name="description"
+                  rows={4}
+                  maxLength={500}
+                  value={description}
+                  aria-invalid={descError ? 'true' : undefined}
+                  aria-describedby={descError ? `${descId}-err` : undefined}
+                  onBlur={() => setTouched((t) => ({ ...t, description: true }))}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Description"
+                  className={`w-full flex-1 rounded-2xl px-4 py-3 text-sm resize-none ${description.length > 0 ? 'pb-7' : ''}`}
+                  style={{
+                    backgroundColor: 'var(--surface-container)',
+                    border: descError ? '1.5px solid var(--error)' : '1.5px solid transparent',
+                  }}
+                />
+                {description.length > 0 && (
+                  <span
+                    className="pointer-events-none absolute right-3.5 bottom-2.5 text-[11px] tabular-nums"
+                    style={{ color: 'var(--on-surface-variant)' }}
+                  >
+                    {description.length}/500
+                  </span>
+                )}
               </div>
-              <textarea
-                ref={descRef}
-                id={descId}
-                name="description"
-                rows={4}
-                maxLength={500}
-                value={description}
-                aria-invalid={descError ? 'true' : undefined}
-                aria-describedby={descError ? `${descId}-err` : undefined}
-                onBlur={() => setTouched((t) => ({ ...t, description: true }))}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Add helpful details or landmarks…"
-                className="w-full flex-1 rounded-2xl px-4 py-3 text-sm resize-none"
-                style={{
-                  backgroundColor: 'var(--surface-container)',
-                  border: descError ? '1.5px solid var(--error)' : '1.5px solid transparent',
-                }}
-              />
               {descError && (
                 <p id={`${descId}-err`} role="alert" className="text-xs mt-1.5" style={{ color: 'var(--error)' }}>
                   {descError}
@@ -434,13 +438,8 @@ export function ReportPage() {
             </div>
 
             {/* Category */}
-            <fieldset className="space-y-2 shrink-0">
-              <legend
-                className="text-xs font-medium"
-                style={{ color: 'var(--on-surface-variant)' }}
-              >
-                Category
-              </legend>
+            <fieldset className="shrink-0">
+              <legend className="visually-hidden">Category</legend>
               <div className="chip-row">
                 {ISSUE_CATEGORIES.map((cat) => {
                   const selected = category === cat;
@@ -450,13 +449,14 @@ export function ReportPage() {
                       type="button"
                       onClick={() => setCategory(cat)}
                       aria-pressed={selected}
-                      className="rounded-full px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer"
                       style={{
-                        backgroundColor: selected ? 'var(--primary-container)' : 'var(--surface-container)',
-                        color: selected ? 'var(--on-primary-container)' : 'var(--on-surface-variant)',
+                        backgroundColor: selected ? 'var(--primary)' : 'var(--surface-container)',
+                        color: selected ? 'var(--on-primary)' : 'var(--on-surface)',
                       }}
                     >
-                      {cat}
+                      {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                      <span>{cat}</span>
                     </button>
                   );
                 })}
@@ -482,7 +482,7 @@ export function ReportPage() {
               className="w-full h-11 rounded-full text-sm font-semibold transition-opacity hover:opacity-95 disabled:opacity-60 cursor-pointer"
               style={{ backgroundColor: 'var(--primary)', color: 'var(--on-primary)' }}
             >
-              {submitting ? 'Submitting…' : 'Submit Report'}
+              {submitting ? 'Submitting…' : 'Submit report'}
             </button>
           </div>
         </section>

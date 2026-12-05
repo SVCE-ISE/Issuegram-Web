@@ -1,11 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadGoogleMaps, onGoogleMapsAuthFailure } from '../lib/googleMaps';
-import {
-  buildClusterSvgDataUri,
-  clusterMapMarkers,
-  formatClusterCount,
-} from '../lib/mapCluster';
+import { buildClusterSvgDataUri, clusterMapMarkers } from '../lib/mapCluster';
 import { useResolvedDarkScheme } from '../lib/theme';
 
 export interface MapMarkerSpec {
@@ -160,15 +156,19 @@ export function CivicMapView({
 
     for (const item of renderedItems) {
       if (item.kind === 'cluster') {
-        const { url, size } = buildClusterSvgDataUri(item.count, item.allResolved, isDark);
+        const { url, width, height, anchorX, anchorY } = buildClusterSvgDataUri(
+          item.count,
+          item.allResolved,
+          isDark,
+        );
         const marker = new gmaps.Marker({
           position: { lat: item.lat, lng: item.lng },
           map,
           title: `${item.count} ${item.count === 1 ? 'issue' : 'issues'} in this area`,
           icon: {
             url,
-            scaledSize: new gmaps.Size(size, size),
-            anchor: new gmaps.Point(size / 2, size / 2),
+            scaledSize: new gmaps.Size(width, height),
+            anchor: new gmaps.Point(anchorX, anchorY),
           },
           zIndex: 500 + Math.min(item.count, 400),
         });
@@ -316,29 +316,20 @@ export function CivicMapView({
 
     for (const item of renderedItems) {
       if (item.kind === 'cluster') {
-        const size = item.count >= 100 ? 54 : item.count >= 10 ? 48 : 42;
-        const fill = item.allResolved
-          ? isDark
-            ? '#7fd9a3'
-            : '#1b6d3b'
-          : isDark
-            ? '#82d3de'
-            : '#006874';
-        const textColor = item.allResolved
-          ? isDark
-            ? '#003919'
-            : '#ffffff'
-          : isDark
-            ? '#00363d'
-            : '#ffffff';
-        const label = formatClusterCount(item.count);
-        const icon = L.divIcon({
-          className: '',
-          iconSize: [size, size],
-          iconAnchor: [size / 2, size / 2],
-          html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${fill};color:${textColor};border:2.5px solid ${pinStroke};box-shadow:0 0 0 6px ${fill}38;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;font-family:Inter,system-ui,sans-serif;">${label}</div>`,
+        const { url, width, height, anchorX, anchorY } = buildClusterSvgDataUri(
+          item.count,
+          item.allResolved,
+          isDark,
+        );
+        const icon = L.icon({
+          iconUrl: url,
+          iconSize: [width, height],
+          iconAnchor: [anchorX, anchorY],
         });
-        const marker = L.marker([item.lat, item.lng], { icon });
+        const marker = L.marker([item.lat, item.lng], {
+          icon,
+          zIndexOffset: 500 + Math.min(item.count, 400),
+        });
         if (interactive) {
           marker.on('click', (e: any) => {
             L.DomEvent.stopPropagation(e);

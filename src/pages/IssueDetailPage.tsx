@@ -8,6 +8,7 @@ import {
   ExternalLink,
   Lock,
   MapPin,
+  MessageSquare,
   Share2,
   ThumbsUp,
   User as UserIcon,
@@ -348,11 +349,11 @@ export function IssueDetailPage() {
         - Right (5/12): Compact Horizontal 5-Step Status + Seamless Full-Height Conversation
       */}
       <div className="flex flex-col gap-5 lg:h-full lg:min-h-0 lg:grid lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] lg:gap-5">
-        {/* LEFT COLUMN (7 cols): Locked 2-Row Bento */}
-        <div className="flex flex-col gap-5 min-w-0 lg:col-span-7 lg:h-full lg:min-h-0 lg:grid lg:grid-rows-[minmax(0,1.28fr)_minmax(0,0.72fr)] lg:gap-5">
+        {/* LEFT COLUMN (7 cols): Locked 2-Row Bento on desktop; unwraps on mobile for Hero -> Description -> Status -> Location -> Chats */}
+        <div className="contents lg:col-span-7 lg:h-full lg:min-h-0 lg:grid lg:grid-rows-[minmax(0,1.28fr)_minmax(0,0.72fr)] lg:gap-5">
           {/* BENTO 1: Cinema Hero Photo (strictly bounded inside row 1) */}
           <article
-            className="relative overflow-hidden h-[300px] sm:h-[360px] sm:rounded-[28px] lg:h-full lg:min-h-0"
+            className="order-1 lg:order-none relative overflow-hidden h-[300px] sm:h-[360px] sm:rounded-[28px] lg:h-full lg:min-h-0"
             style={{ backgroundColor: 'var(--surface-container)' }}
           >
             {issue.photoUri ? (
@@ -466,11 +467,11 @@ export function IssueDetailPage() {
           </article>
 
           {/* BOTTOM ROW: Calm 50/50 Bento Pair (Description + Live Map) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 px-4 sm:px-0 lg:h-full lg:min-h-0">
+          <div className="contents lg:grid lg:grid-cols-2 lg:gap-5 lg:h-full lg:min-h-0">
             {/* BENTO 2: Description & Quiet Metadata */}
             <section
               aria-label="Description"
-              className="rounded-[28px] p-5 flex flex-col justify-between gap-3 min-h-[150px] lg:min-h-0 lg:h-full"
+              className="order-2 lg:order-none mx-4 sm:mx-0 rounded-[28px] p-5 flex flex-col justify-between gap-3 min-h-[150px] lg:min-h-0 lg:h-full"
               style={{ backgroundColor: 'var(--surface-low)' }}
             >
               <div className="scroll-pane flex-1 min-h-0">
@@ -500,7 +501,7 @@ export function IssueDetailPage() {
             {/* BENTO 3: Full-Bleed Live Google Map */}
             <section
               aria-label="Location"
-              className="relative rounded-[28px] overflow-hidden min-h-[180px] lg:min-h-0 lg:h-full"
+              className="order-4 lg:order-none mx-4 sm:mx-0 relative rounded-[28px] overflow-hidden min-h-[180px] lg:min-h-0 lg:h-full"
               style={{ backgroundColor: 'var(--surface-low)' }}
             >
               <div className="absolute inset-0">
@@ -541,12 +542,12 @@ export function IssueDetailPage() {
           </div>
         </div>
 
-        {/* RIGHT COLUMN (5 cols): Calm Status Card + Seamless Full-Height Conversation */}
-        <div className="flex flex-col gap-5 px-4 sm:px-0 min-w-0 lg:col-span-5 lg:h-full lg:min-h-0">
+        {/* RIGHT COLUMN (5 cols): Calm Status Card + Seamless Full-Height Chats */}
+        <div className="contents lg:flex lg:flex-col lg:gap-5 lg:min-w-0 lg:col-span-5 lg:h-full lg:min-h-0">
           {/* BENTO 4: Calm Horizontal 5-Step Status */}
           <section
             aria-labelledby="status-heading"
-            className="rounded-[28px] p-5 space-y-3.5 shrink-0"
+            className="order-3 lg:order-none mx-4 sm:mx-0 rounded-[28px] p-5 space-y-3.5 shrink-0"
             style={{ backgroundColor: 'var(--surface-low)' }}
           >
             <div className="flex items-center justify-between gap-2">
@@ -638,15 +639,15 @@ export function IssueDetailPage() {
             )}
           </section>
 
-          {/* BENTO 5: Seamless Borderless Conversation (Zero Box-Inside-Box) */}
+          {/* BENTO 5: Seamless Borderless Chats (Zero Box-Inside-Box) */}
           <section
-            aria-labelledby="conversation-heading"
-            className="rounded-[28px] p-5 flex flex-col gap-3 min-h-[320px] lg:min-h-0 lg:flex-1"
+            aria-labelledby="chats-heading"
+            className="order-5 lg:order-none mx-4 sm:mx-0 rounded-[28px] p-5 flex flex-col gap-3 min-h-[280px] lg:min-h-0 lg:flex-1"
             style={{ backgroundColor: 'var(--surface-low)' }}
           >
             <div className="flex items-center justify-between shrink-0">
-              <h2 id="conversation-heading" className="text-sm font-semibold">
-                Conversation
+              <h2 id="chats-heading" className="text-sm font-semibold">
+                Chats
               </h2>
               <span className="text-xs tabular-nums" style={{ color: 'var(--on-surface-variant)' }}>
                 {replies.length}
@@ -655,7 +656,12 @@ export function IssueDetailPage() {
 
             <div ref={chatScrollRef} className="scroll-pane flex-1 min-h-0 pe-1">
               {chatItems.length === 0 ? (
-                <div className="h-full flex items-center justify-center py-8">
+                <div className="h-full flex flex-col items-center justify-center gap-2 py-8">
+                  <MessageSquare
+                    className="h-5 w-5 opacity-45"
+                    style={{ color: 'var(--on-surface-variant)' }}
+                    aria-hidden="true"
+                  />
                   <p className="text-center text-xs" style={{ color: 'var(--on-surface-variant)' }}>
                     {isAdmin
                       ? 'Ask the reporter for details or post an update.'

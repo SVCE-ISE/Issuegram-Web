@@ -104,8 +104,9 @@ export function formatClusterCount(count: number): string {
 }
 
 /**
- * Generates a crisp, HiDPI SVG data URI for circular numbered area badges
+ * Generates a crisp, HiDPI SVG data URI for bottom-anchored teardrop cluster pins
  * with WCAG AA/AAA contrast in both Light and Dark color schemes.
+ * Anchoring at the bottom tip keeps cluster counts cleanly above map coordinates and user dots.
  */
 export function buildClusterSvgDataUri(
   count: number,
@@ -113,13 +114,28 @@ export function buildClusterSvgDataUri(
   darkMode = false,
 ): {
   url: string;
-  size: number;
+  width: number;
+  height: number;
+  anchorX: number;
+  anchorY: number;
 } {
   const label = formatClusterCount(count);
-  const coreRadius = count >= 100 ? 24 : count >= 10 ? 21 : 18;
-  const haloRadius = coreRadius + 7;
-  const size = haloRadius * 2 + 4;
-  const cx = size / 2;
+  const r = count >= 100 ? 21 : count >= 10 ? 19 : 17;
+  const pointerExtend = 10;
+  const pad = 4;
+  const width = Math.ceil((r + pad) * 2);
+  const cx = width / 2;
+  const cy = pad + r;
+  const d = r + pointerExtend;
+  const tipY = cy + d;
+  const height = Math.ceil(tipY + 4);
+
+  // Smooth C1 tangent points where the two pointer legs meet the circular head
+  const beta = Math.acos(r / d);
+  const leftX = (cx - r * Math.sin(beta)).toFixed(2);
+  const rightX = (cx + r * Math.sin(beta)).toFixed(2);
+  const tangentY = (cy + r * Math.cos(beta)).toFixed(2);
+
   const fill = allResolved
     ? darkMode
       ? '#7fd9a3'
@@ -135,18 +151,23 @@ export function buildClusterSvgDataUri(
       ? '#00363d'
       : '#ffffff';
   const strokeColor = darkMode ? '#111819' : '#ffffff';
-  const fontSize = count >= 100 ? 12 : count >= 10 ? 13.5 : 14.5;
+  const fontSize = count >= 100 ? 11.5 : count >= 10 ? 13 : 14;
+
+  const pinPath = `M ${leftX} ${tangentY} A ${r} ${r} 0 1 1 ${rightX} ${tangentY} L ${cx.toFixed(2)} ${tipY.toFixed(2)} Z`;
 
   const svg = [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`,
-    `<circle cx="${cx}" cy="${cx}" r="${haloRadius}" fill="${fill}" fill-opacity="0.24"/>`,
-    `<circle cx="${cx}" cy="${cx}" r="${coreRadius}" fill="${fill}" stroke="${strokeColor}" stroke-width="2.5"/>`,
-    `<text x="${cx}" y="${cx}" text-anchor="middle" dominant-baseline="central" fill="${textColor}" font-family="Inter,system-ui,sans-serif" font-size="${fontSize}" font-weight="700">${label}</text>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+    `<ellipse cx="${cx}" cy="${(tipY + 1.5).toFixed(2)}" rx="5.5" ry="2" fill="rgba(0,0,0,0.22)"/>`,
+    `<path d="${pinPath}" fill="${fill}" stroke="${strokeColor}" stroke-width="2.4" stroke-linejoin="round"/>`,
+    `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" fill="${textColor}" font-family="Inter,system-ui,sans-serif" font-size="${fontSize}" font-weight="700">${label}</text>`,
     `</svg>`,
   ].join('');
 
   return {
     url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
-    size,
+    width,
+    height,
+    anchorX: cx,
+    anchorY: tipY + 1,
   };
 }
