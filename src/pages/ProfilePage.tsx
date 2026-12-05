@@ -503,7 +503,7 @@ export function ProfilePage() {
               <div className="scroll-pane flex-1 min-h-0 space-y-2 pe-0.5">
                 {displayedIssues.map((issue) => {
                   const isResolved = issue.status === 'Resolved';
-                  const canManage = profile.isAdmin || issue.reporterId === profile.id;
+                  const canManage = Boolean(issue.reporterId && issue.reporterId === profile.id);
 
                   return (
                     <div
