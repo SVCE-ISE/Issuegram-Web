@@ -161,6 +161,9 @@ export function subscribeNotifications(
       const items: AppNotification[] = snap.docs
         .map((d) => {
           const data = d.data();
+          const kind = (data.kind === 'Reply' ? 'Reply' : 'Status') as 'Status' | 'Reply';
+          const rawMessage = typeof data.message === 'string' ? data.message.trim() : '';
+          const message = kind === 'Status' ? rawMessage.replace(/^Status updated:\s*/i, '') : rawMessage;
           return {
             id: d.id,
             ticketId: typeof data.ticketId === 'string' ? data.ticketId : '',
@@ -169,8 +172,8 @@ export function subscribeNotifications(
             title: typeof data.title === 'string' ? data.title : 'Update',
             issueTitle: typeof data.issueTitle === 'string' ? data.issueTitle : (typeof data.title === 'string' ? data.title : 'Issue'),
             status: normalizeStatus(data.status),
-            kind: (data.kind === 'Reply' ? 'Reply' : 'Status') as 'Status' | 'Reply',
-            message: typeof data.message === 'string' ? data.message : '',
+            kind,
+            message,
             createdAt: typeof data.createdAt === 'string' ? data.createdAt : new Date().toISOString(),
             isRead: data.isRead === true,
           };
@@ -362,7 +365,14 @@ export async function advanceIssueStatus(
 
   // Notify reporter (never self-notify admin)
   if (meta.reporterId && meta.reporterId !== actorUid) {
-    const milestoneTitle = updatedMilestones.find((m) => m.stepOrder === targetStep)?.title || targetStatus;
+    const statusMessages: Record<IssueStatus, string> = {
+      Open: 'Report submitted',
+      Acknowledged: 'Acknowledged by authority',
+      Assigned: 'Assigned to field team',
+      InProgress: 'Work is now in progress',
+      Resolved: 'Marked as resolved',
+      Reopened: 'Reopened for review',
+    };
     try {
       await addDoc(collection(db, 'notifications'), {
         ticketId: cleanId,
@@ -372,7 +382,7 @@ export async function advanceIssueStatus(
         issueTitle: meta.issueTitle,
         status: targetStatus,
         kind: 'Status',
-        message: `Status updated: ${milestoneTitle}`,
+        message: statusMessages[targetStatus] || targetStatus,
         createdAt: nowIso,
         isRead: false,
       });
@@ -410,6 +420,7 @@ export async function postIssueReply(params: {
         ticketId: cleanId,
         userId: params.issue.reporterId,
         actorId: params.user.id,
+        senderName,
         title: params.issue.title,
         issueTitle: params.issue.title,
         status: params.issue.status,
