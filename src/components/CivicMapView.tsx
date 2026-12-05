@@ -1,11 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { isResolvedDarkScheme, loadGoogleMaps, onGoogleMapsAuthFailure } from '../lib/googleMaps';
+import { loadGoogleMaps, onGoogleMapsAuthFailure } from '../lib/googleMaps';
 import {
   buildClusterSvgDataUri,
   clusterMapMarkers,
   formatClusterCount,
 } from '../lib/mapCluster';
+import { useResolvedDarkScheme } from '../lib/theme';
 
 export interface MapMarkerSpec {
   id: string;
@@ -52,6 +53,7 @@ export function CivicMapView({
   const containerRef = useRef<HTMLDivElement>(null);
   const [useFallback, setUseFallback] = useState(false);
   const [liveZoom, setLiveZoom] = useState(zoom);
+  const isDark = useResolvedDarkScheme();
 
   const onMarkerClickRef = useRef(onMarkerClick);
   onMarkerClickRef.current = onMarkerClick;
@@ -100,7 +102,7 @@ export function CivicMapView({
           disableDefaultUI: true,
           clickableIcons: false,
           gestureHandling: interactive ? 'greedy' : 'none',
-          colorScheme: isResolvedDarkScheme() ? 'DARK' : 'LIGHT',
+          colorScheme: isDark ? 'DARK' : 'LIGHT',
           mapTypeId: satellite ? 'hybrid' : 'roadmap',
         });
 
@@ -136,7 +138,7 @@ export function CivicMapView({
       gMapRef.current = null;
       setGReady(false);
     };
-  }, [useFallback, interactive]);
+  }, [useFallback, interactive, isDark]);
 
   // Google Maps satellite toggle
   useEffect(() => {
@@ -154,9 +156,11 @@ export function CivicMapView({
     gMarkersRef.current.forEach((m) => m.setMap(null));
     gMarkersRef.current = [];
 
+    const pinStroke = isDark ? '#111819' : '#ffffff';
+
     for (const item of renderedItems) {
       if (item.kind === 'cluster') {
-        const { url, size } = buildClusterSvgDataUri(item.count, item.allResolved);
+        const { url, size } = buildClusterSvgDataUri(item.count, item.allResolved, isDark);
         const marker = new gmaps.Marker({
           position: { lat: item.lat, lng: item.lng },
           map,
@@ -199,6 +203,13 @@ export function CivicMapView({
       }
 
       const m = item.marker;
+      const pinFill = m.resolved
+        ? isDark
+          ? '#7fd9a3'
+          : '#1b6d3b'
+        : isDark
+          ? '#82d3de'
+          : m.color || '#006874';
       const marker = new gmaps.Marker({
         position: { lat: m.lat, lng: m.lng },
         map,
@@ -206,9 +217,9 @@ export function CivicMapView({
         icon: {
           path: gmaps.SymbolPath.CIRCLE,
           scale: m.selected ? 11 : 8.5,
-          fillColor: m.color,
+          fillColor: pinFill,
           fillOpacity: 1,
-          strokeColor: '#ffffff',
+          strokeColor: pinStroke,
           strokeWeight: m.selected ? 3.5 : 2.5,
         },
         zIndex: m.selected ? 999 : 10,
@@ -218,7 +229,7 @@ export function CivicMapView({
       }
       gMarkersRef.current.push(marker);
     }
-  }, [renderedItems, gReady, useFallback, interactive]);
+  }, [renderedItems, gReady, useFallback, interactive, isDark]);
 
   // 2. Clean lazy-loaded Leaflet fallback if Google Maps JS API isn't activated yet
   useEffect(() => {
@@ -282,16 +293,18 @@ export function CivicMapView({
     };
   }, [useFallback, interactive]);
 
-  // Leaflet fallback tiles
+  // Leaflet fallback tiles (adapt cleanly to Dark / Light / Satellite)
   useEffect(() => {
     if (!useFallback || !lReady || !lMapRef.current) return;
     const { map, L } = lMapRef.current;
     if (lTileRef.current) map.removeLayer(lTileRef.current);
     const url = satellite
       ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-      : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+      : isDark
+        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+        : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
     lTileRef.current = L.tileLayer(url, { maxZoom: 19 }).addTo(map);
-  }, [useFallback, lReady, satellite]);
+  }, [useFallback, lReady, satellite, isDark]);
 
   // Leaflet fallback markers & clusters
   useEffect(() => {
@@ -299,17 +312,31 @@ export function CivicMapView({
     const { map, L } = lMapRef.current;
     const group = lGroupRef.current;
     group.clearLayers();
+    const pinStroke = isDark ? '#111819' : '#ffffff';
 
     for (const item of renderedItems) {
       if (item.kind === 'cluster') {
         const size = item.count >= 100 ? 54 : item.count >= 10 ? 48 : 42;
-        const fill = item.allResolved ? '#1b6d3b' : '#006874';
+        const fill = item.allResolved
+          ? isDark
+            ? '#7fd9a3'
+            : '#1b6d3b'
+          : isDark
+            ? '#82d3de'
+            : '#006874';
+        const textColor = item.allResolved
+          ? isDark
+            ? '#003919'
+            : '#ffffff'
+          : isDark
+            ? '#00363d'
+            : '#ffffff';
         const label = formatClusterCount(item.count);
         const icon = L.divIcon({
           className: '',
           iconSize: [size, size],
           iconAnchor: [size / 2, size / 2],
-          html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${fill};color:#fff;border:2.5px solid #fff;box-shadow:0 0 0 6px ${fill}38;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;font-family:Inter,system-ui,sans-serif;">${label}</div>`,
+          html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${fill};color:${textColor};border:2.5px solid ${pinStroke};box-shadow:0 0 0 6px ${fill}38;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;font-family:Inter,system-ui,sans-serif;">${label}</div>`,
         });
         const marker = L.marker([item.lat, item.lng], { icon });
         if (interactive) {
@@ -339,11 +366,18 @@ export function CivicMapView({
       }
 
       const m = item.marker;
+      const pinFill = m.resolved
+        ? isDark
+          ? '#7fd9a3'
+          : '#1b6d3b'
+        : isDark
+          ? '#82d3de'
+          : m.color || '#006874';
       const marker = L.circleMarker([m.lat, m.lng], {
         radius: m.selected ? 11 : 8.5,
-        color: '#ffffff',
+        color: pinStroke,
         weight: m.selected ? 3.5 : 2.5,
-        fillColor: m.color,
+        fillColor: pinFill,
         fillOpacity: 1,
       });
       if (interactive && onMarkerClickRef.current) {
@@ -354,7 +388,7 @@ export function CivicMapView({
       }
       marker.addTo(group);
     }
-  }, [useFallback, lReady, renderedItems, interactive]);
+  }, [useFallback, lReady, renderedItems, interactive, isDark]);
 
   return (
     <div

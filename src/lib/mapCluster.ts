@@ -104,9 +104,14 @@ export function formatClusterCount(count: number): string {
 }
 
 /**
- * Generates a crisp, HiDPI SVG data URI for circular numbered area badges.
+ * Generates a crisp, HiDPI SVG data URI for circular numbered area badges
+ * with WCAG AA/AAA contrast in both Light and Dark color schemes.
  */
-export function buildClusterSvgDataUri(count: number, allResolved: boolean): {
+export function buildClusterSvgDataUri(
+  count: number,
+  allResolved: boolean,
+  darkMode = false,
+): {
   url: string;
   size: number;
 } {
@@ -115,14 +120,28 @@ export function buildClusterSvgDataUri(count: number, allResolved: boolean): {
   const haloRadius = coreRadius + 7;
   const size = haloRadius * 2 + 4;
   const cx = size / 2;
-  const fill = allResolved ? '#1b6d3b' : '#006874';
+  const fill = allResolved
+    ? darkMode
+      ? '#7fd9a3'
+      : '#1b6d3b'
+    : darkMode
+      ? '#82d3de'
+      : '#006874';
+  const textColor = allResolved
+    ? darkMode
+      ? '#003919'
+      : '#ffffff'
+    : darkMode
+      ? '#00363d'
+      : '#ffffff';
+  const strokeColor = darkMode ? '#111819' : '#ffffff';
   const fontSize = count >= 100 ? 12 : count >= 10 ? 13.5 : 14.5;
 
   const svg = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`,
-    `<circle cx="${cx}" cy="${cx}" r="${haloRadius}" fill="${fill}" fill-opacity="0.22"/>`,
-    `<circle cx="${cx}" cy="${cx}" r="${coreRadius}" fill="${fill}" stroke="#ffffff" stroke-width="2.5"/>`,
-    `<text x="${cx}" y="${cx}" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-family="Inter,system-ui,sans-serif" font-size="${fontSize}" font-weight="700">${label}</text>`,
+    `<circle cx="${cx}" cy="${cx}" r="${haloRadius}" fill="${fill}" fill-opacity="0.24"/>`,
+    `<circle cx="${cx}" cy="${cx}" r="${coreRadius}" fill="${fill}" stroke="${strokeColor}" stroke-width="2.5"/>`,
+    `<text x="${cx}" y="${cx}" text-anchor="middle" dominant-baseline="central" fill="${textColor}" font-family="Inter,system-ui,sans-serif" font-size="${fontSize}" font-weight="700">${label}</text>`,
     `</svg>`,
   ].join('');
 

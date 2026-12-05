@@ -145,7 +145,7 @@ export function MapPage() {
 
   const filterChips = [
     { id: 'all', label: `All (${issues.length})` },
-    { id: 'active', label: `Active (${activeCount})`, dot: 'var(--error)' },
+    { id: 'active', label: `Active (${activeCount})`, dot: 'var(--primary)' },
     { id: 'resolved', label: `Resolved (${resolvedCount})`, dot: 'var(--positive)' },
   ] as const;
 
@@ -260,6 +260,7 @@ export function MapPage() {
                     className="flex items-center gap-2.5 rounded-2xl p-2 transition-colors"
                     style={{
                       backgroundColor: isSelected ? 'var(--secondary-container)' : 'var(--surface-low)',
+                      color: isSelected ? 'var(--on-secondary-container)' : 'var(--on-surface)',
                       border: `1px solid ${isSelected ? 'var(--primary)' : 'transparent'}`,
                     }}
                   >
@@ -374,7 +375,7 @@ export function MapPage() {
                         ? 'var(--primary)'
                         : 'color-mix(in srgb, var(--surface) 92%, transparent)',
                       color: active ? 'var(--on-primary)' : 'var(--on-surface)',
-                      border: '1px solid var(--outline-variant)',
+                      border: `1px solid ${active ? 'var(--primary)' : 'var(--outline-variant)'}`,
                     }}
                   >
                     {'dot' in chip && (

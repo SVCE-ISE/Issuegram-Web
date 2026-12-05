@@ -353,7 +353,7 @@ export function IssueDetailPage() {
           {/* BENTO 1: Cinema Hero Photo (strictly bounded inside row 1) */}
           <article
             className="relative overflow-hidden h-[300px] sm:h-[360px] sm:rounded-[28px] lg:h-full lg:min-h-0"
-            style={{ backgroundColor: 'var(--surface-lowest)' }}
+            style={{ backgroundColor: 'var(--surface-container)' }}
           >
             {issue.photoUri ? (
               <img
@@ -377,7 +377,7 @@ export function IssueDetailPage() {
                 type="button"
                 onClick={goBack}
                 aria-label="Go back"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/65 cursor-pointer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/65 text-white backdrop-blur-md transition-colors hover:bg-black/80 cursor-pointer"
               >
                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -389,13 +389,13 @@ export function IssueDetailPage() {
                   disabled={liking}
                   aria-pressed={isLiked}
                   aria-label={isLiked ? 'Unlike issue' : 'Like issue'}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/65 disabled:opacity-60 cursor-pointer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 backdrop-blur-md transition-colors disabled:opacity-60 cursor-pointer"
+                  style={{
+                    backgroundColor: isLiked ? 'var(--primary)' : 'rgba(7,12,13,0.68)',
+                    color: isLiked ? 'var(--on-primary)' : '#ffffff',
+                  }}
                 >
-                  <ThumbsUp
-                    className="h-4 w-4"
-                    style={{ color: isLiked ? 'var(--primary-dark)' : '#ffffff' }}
-                    aria-hidden="true"
-                  />
+                  <ThumbsUp className="h-4 w-4" aria-hidden="true" />
                   <span className="text-xs font-semibold tabular-nums">{issue.likes}</span>
                 </button>
 
@@ -403,10 +403,14 @@ export function IssueDetailPage() {
                   type="button"
                   onClick={handleShare}
                   aria-label="Share issue"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/65 cursor-pointer"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full backdrop-blur-md transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: copied ? 'var(--positive)' : 'rgba(7,12,13,0.68)',
+                    color: copied ? 'var(--on-positive)' : '#ffffff',
+                  }}
                 >
                   {copied ? (
-                    <Check className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+                    <Check className="h-4 w-4" aria-hidden="true" />
                   ) : (
                     <Share2 className="h-4 w-4" aria-hidden="true" />
                   )}
@@ -432,26 +436,26 @@ export function IssueDetailPage() {
               className="absolute bottom-0 inset-x-0 z-10 p-5 pt-20"
               style={{
                 background:
-                  'linear-gradient(to top, rgba(7,12,13,0.88) 0%, rgba(7,12,13,0.38) 58%, transparent 100%)',
+                  'linear-gradient(to top, rgba(7,12,13,0.92) 0%, rgba(7,12,13,0.56) 60%, transparent 100%)',
               }}
             >
               <div className="flex items-center gap-2 mb-1.5">
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium backdrop-blur-md"
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur-md"
                   style={{
                     backgroundColor: isResolved
                       ? 'color-mix(in srgb, var(--positive-container) 92%, transparent)'
-                      : 'rgba(255,255,255,0.16)',
-                    color: isResolved ? 'var(--on-positive-container)' : '#ffffff',
+                      : 'color-mix(in srgb, var(--surface) 90%, transparent)',
+                    color: isResolved ? 'var(--on-positive-container)' : 'var(--on-surface)',
                   }}
                 >
                   <span
                     className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: isResolved ? 'var(--positive)' : 'var(--primary-dark)' }}
+                    style={{ backgroundColor: isResolved ? 'var(--positive)' : 'var(--primary)' }}
                   />
                   {STATUS_LABELS[issue.status]}
                 </span>
-                <span className="text-xs text-white/75">
+                <span className="text-xs text-white/90 font-medium">
                   #{issue.ticketId} · {issue.category}
                 </span>
               </div>
@@ -574,14 +578,13 @@ export function IssueDetailPage() {
                           ? 'var(--positive)'
                           : done
                             ? 'var(--primary)'
-                            : 'var(--surface-highest)',
+                            : 'var(--outline-variant)',
                       }}
                     />
                     <span
                       className={`text-[11px] truncate max-w-full ${current ? 'font-semibold' : 'font-normal'}`}
                       style={{
                         color: done ? 'var(--on-surface)' : 'var(--on-surface-variant)',
-                        opacity: done ? 0.95 : 0.48,
                       }}
                       title={`${STATUS_LABELS[step.status]} · ${formatEventTime(step.at)}`}
                     >
@@ -685,7 +688,7 @@ export function IssueDetailPage() {
                           <div className="text-center py-2">
                             <span
                               className="text-[11px] font-medium"
-                              style={{ color: 'var(--on-surface-variant)', opacity: 0.6 }}
+                              style={{ color: 'var(--on-surface-variant)' }}
                             >
                               {item.dayLabel}
                             </span>
@@ -753,7 +756,7 @@ export function IssueDetailPage() {
                             {item.isGroupEnd && (
                               <span
                                 className="px-1 mt-0.5 text-[10px]"
-                                style={{ color: 'var(--on-surface-variant)', opacity: 0.55 }}
+                                style={{ color: 'var(--on-surface-variant)' }}
                               >
                                 {formatShortTime(item.reply.createdAt)}
                               </span>
@@ -859,7 +862,7 @@ export function IssueDetailPage() {
               setConfirmResolveOpen(false);
             }}
             className="rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50 cursor-pointer"
-            style={{ backgroundColor: 'var(--positive)', color: '#ffffff' }}
+            style={{ backgroundColor: 'var(--positive)', color: 'var(--on-positive)' }}
           >
             {updatingStatus ? 'Resolving…' : 'Mark Resolved'}
           </button>

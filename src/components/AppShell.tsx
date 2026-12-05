@@ -107,7 +107,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             <hr
               className="my-3 mx-3 border-0 h-px"
-              style={{ backgroundColor: 'var(--outline-variant)', opacity: 0.45 }}
+              style={{ backgroundColor: 'var(--outline-variant)' }}
             />
 
             <NavLink
@@ -169,7 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               title={profile.displayName}
               className="flex items-center justify-center xl:justify-start gap-2.5 rounded-full xl:rounded-2xl p-1 xl:px-3 xl:py-2.5 transition-colors hover:opacity-95"
               style={{
-                backgroundColor: 'var(--surface-low)',
+                backgroundColor: 'var(--surface-high)',
                 border: '1px solid var(--outline-variant)',
               }}
             >

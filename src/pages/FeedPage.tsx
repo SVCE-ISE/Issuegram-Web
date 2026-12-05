@@ -56,7 +56,7 @@ export function FeedPage() {
 
   const filterChips = [
     { id: 'all', label: `All (${issues.length})` },
-    { id: 'active', label: `Active (${activeCount})`, dot: 'var(--error)' },
+    { id: 'active', label: `Active (${activeCount})`, dot: 'var(--primary)' },
     { id: 'resolved', label: `Resolved (${resolvedCount})`, dot: 'var(--positive)' },
   ] as const;
 
@@ -221,7 +221,7 @@ export function FeedPage() {
           <div
             className="flex items-center gap-2.5 rounded-full px-4 h-11"
             style={{
-              backgroundColor: 'var(--surface-high)',
+              backgroundColor: 'var(--surface-low)',
               border: '1px solid var(--outline-variant)',
             }}
           >

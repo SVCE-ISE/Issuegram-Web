@@ -262,7 +262,10 @@ export function ProfilePage() {
             <label
               htmlFor={avatarInputId}
               className={`relative group h-24 w-24 rounded-full overflow-hidden ${busy ? 'opacity-60 pointer-events-none' : 'cursor-pointer'}`}
-              style={{ backgroundColor: 'var(--surface-container)' }}
+              style={{
+                backgroundColor: 'var(--primary-container)',
+                color: 'var(--on-primary-container)',
+              }}
             >
               {profile.avatarUrl ? (
                 <img
@@ -366,7 +369,7 @@ export function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent('issuegram:open-admin-panel'))}
-                  className="w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-start cursor-pointer transition-colors hover:bg-white/5"
+                  className="surface-action-hover w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-start cursor-pointer"
                   style={{ color: 'var(--primary)' }}
                 >
                   <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -378,7 +381,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setPrivacyOpen(true)}
-                className="w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-start cursor-pointer transition-colors hover:bg-white/5"
+                className="surface-action-hover w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-start cursor-pointer"
               >
                 <ShieldCheck className="h-4 w-4 shrink-0 opacity-80" aria-hidden="true" />
                 <span className="flex-1">Privacy Policy</span>
@@ -389,7 +392,7 @@ export function ProfilePage() {
                 type="button"
                 disabled={busy}
                 onClick={() => signOut()}
-                className="w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-start cursor-pointer transition-colors hover:bg-white/5"
+                className="surface-action-hover w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-start cursor-pointer"
               >
                 <LogOut className="h-4 w-4 shrink-0 opacity-80" aria-hidden="true" />
                 <span className="flex-1">Sign Out</span>
@@ -403,7 +406,7 @@ export function ProfilePage() {
                 setModalError(null);
                 setDeleteAccountOpen(true);
               }}
-              className="w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-start cursor-pointer transition-colors hover:bg-white/5"
+              className="surface-action-hover w-full flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-start cursor-pointer"
               style={{ color: 'var(--error)' }}
             >
               <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -538,7 +541,7 @@ export function ProfilePage() {
                           )}
                           <p
                             className="flex items-center gap-1.5 text-[11px] truncate"
-                            style={{ color: 'var(--on-surface-variant)', opacity: 0.78 }}
+                            style={{ color: 'var(--on-surface-variant)' }}
                           >
                             <span
                               className="h-1.5 w-1.5 rounded-full shrink-0"
@@ -794,7 +797,7 @@ export function ProfilePage() {
             disabled={busy}
             onClick={handleDeleteIssue}
             className="rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50 cursor-pointer"
-            style={{ backgroundColor: 'var(--error)', color: 'var(--on-primary)' }}
+            style={{ backgroundColor: 'var(--error)', color: 'var(--on-error)' }}
           >
             {busy ? 'Deleting…' : 'Delete'}
           </button>
@@ -864,7 +867,7 @@ export function ProfilePage() {
             disabled={busy}
             onClick={handleDeleteAccount}
             className="rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-50 cursor-pointer"
-            style={{ backgroundColor: 'var(--error)', color: 'var(--on-primary)' }}
+            style={{ backgroundColor: 'var(--error)', color: 'var(--on-error)' }}
           >
             {busy ? 'Deleting…' : 'Delete Account'}
           </button>

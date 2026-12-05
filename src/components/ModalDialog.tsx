@@ -87,7 +87,7 @@ export function ModalDialog({
       <div
         className="rounded-3xl p-6 shadow-2xl"
         style={{
-          backgroundColor: 'var(--surface-low)',
+          backgroundColor: 'var(--surface-high)',
           color: 'var(--on-surface)',
           border: '1px solid var(--outline-variant)',
         }}

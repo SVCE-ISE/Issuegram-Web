@@ -14,9 +14,11 @@
   --secondary-container-light: #cde7ec;
   --on-secondary-container-light: #051f23;
   --positive-light: #1b6d3b;
+  --on-positive-light: #ffffff;
   --positive-container-light: #c3efcf;
   --on-positive-container-light: #00210c;
   --error-light: #ba1a1a;
+  --on-error-light: #ffffff;
   --error-container-light: #ffdad6;
   --on-error-container-light: #410002;
   --surface-light: #f6fafa;
@@ -41,9 +43,11 @@
   --secondary-container-dark: #253b3f;
   --on-secondary-container-dark: #cde7ec;
   --positive-dark: #7fd9a3;
+  --on-positive-dark: #003919;
   --positive-container-dark: #0f4a28;
   --on-positive-container-dark: #c3efcf;
   --error-dark: #ffb4ab;
+  --on-error-dark: #690005;
   --error-container-dark: #93000a;
   --on-error-container-dark: #ffdad6;
   --surface-dark: #0b1112;
@@ -68,9 +72,11 @@
   --secondary-container: var(--secondary-container-light);
   --on-secondary-container: var(--on-secondary-container-light);
   --positive: var(--positive-light);
+  --on-positive: var(--on-positive-light);
   --positive-container: var(--positive-container-light);
   --on-positive-container: var(--on-positive-container-light);
   --error: var(--error-light);
+  --on-error: var(--on-error-light);
   --error-container: var(--error-container-light);
   --on-error-container: var(--on-error-container-light);
   --surface: var(--surface-light);
@@ -106,9 +112,11 @@
     --secondary-container: var(--secondary-container-dark);
     --on-secondary-container: var(--on-secondary-container-dark);
     --positive: var(--positive-dark);
+    --on-positive: var(--on-positive-dark);
     --positive-container: var(--positive-container-dark);
     --on-positive-container: var(--on-positive-container-dark);
     --error: var(--error-dark);
+    --on-error: var(--on-error-dark);
     --error-container: var(--error-container-dark);
     --on-error-container: var(--on-error-container-dark);
     --surface: var(--surface-dark);
@@ -134,9 +142,11 @@
     --secondary-container: light-dark(var(--secondary-container-light), var(--secondary-container-dark));
     --on-secondary-container: light-dark(var(--on-secondary-container-light), var(--on-secondary-container-dark));
     --positive: light-dark(var(--positive-light), var(--positive-dark));
+    --on-positive: light-dark(var(--on-positive-light), var(--on-positive-dark));
     --positive-container: light-dark(var(--positive-container-light), var(--positive-container-dark));
     --on-positive-container: light-dark(var(--on-positive-container-light), var(--on-positive-container-dark));
     --error: light-dark(var(--error-light), var(--error-dark));
+    --on-error: light-dark(var(--on-error-light), var(--on-error-dark));
     --error-container: light-dark(var(--error-container-light), var(--error-container-dark));
     --on-error-container: light-dark(var(--on-error-container-light), var(--on-error-container-dark));
     --surface: light-dark(var(--surface-light), var(--surface-dark));
@@ -154,9 +164,63 @@
 
   &:has(> head > meta[name="color-scheme"][content="dark"]) {
     color-scheme: dark;
+    --primary: var(--primary-dark);
+    --on-primary: var(--on-primary-dark);
+    --primary-container: var(--primary-container-dark);
+    --on-primary-container: var(--on-primary-container-dark);
+    --secondary: var(--secondary-dark);
+    --on-secondary: var(--on-secondary-dark);
+    --secondary-container: var(--secondary-container-dark);
+    --on-secondary-container: var(--on-secondary-container-dark);
+    --positive: var(--positive-dark);
+    --on-positive: var(--on-positive-dark);
+    --positive-container: var(--positive-container-dark);
+    --on-positive-container: var(--on-positive-container-dark);
+    --error: var(--error-dark);
+    --on-error: var(--on-error-dark);
+    --error-container: var(--error-container-dark);
+    --on-error-container: var(--on-error-container-dark);
+    --surface: var(--surface-dark);
+    --surface-low: var(--surface-low-dark);
+    --surface-container: var(--surface-container-dark);
+    --surface-high: var(--surface-high-dark);
+    --surface-highest: var(--surface-highest-dark);
+    --surface-lowest: var(--surface-lowest-dark);
+    --on-surface: var(--on-surface-dark);
+    --on-surface-variant: var(--on-surface-variant-dark);
+    --outline: var(--outline-dark);
+    --outline-variant: var(--outline-variant-dark);
+    --scrim: var(--scrim-dark);
   }
   &:has(> head > meta[name="color-scheme"][content="light"]) {
     color-scheme: light;
+    --primary: var(--primary-light);
+    --on-primary: var(--on-primary-light);
+    --primary-container: var(--primary-container-light);
+    --on-primary-container: var(--on-primary-container-light);
+    --secondary: var(--secondary-light);
+    --on-secondary: var(--on-secondary-light);
+    --secondary-container: var(--secondary-container-light);
+    --on-secondary-container: var(--on-secondary-container-light);
+    --positive: var(--positive-light);
+    --on-positive: var(--on-positive-light);
+    --positive-container: var(--positive-container-light);
+    --on-positive-container: var(--on-positive-container-light);
+    --error: var(--error-light);
+    --on-error: var(--on-error-light);
+    --error-container: var(--error-container-light);
+    --on-error-container: var(--on-error-container-light);
+    --surface: var(--surface-light);
+    --surface-low: var(--surface-low-light);
+    --surface-container: var(--surface-container-light);
+    --surface-high: var(--surface-high-light);
+    --surface-highest: var(--surface-highest-light);
+    --surface-lowest: var(--surface-lowest-light);
+    --on-surface: var(--on-surface-light);
+    --on-surface-variant: var(--on-surface-variant-light);
+    --outline: var(--outline-light);
+    --outline-variant: var(--outline-variant-light);
+    --scrim: var(--scrim-light);
   }
 
   accent-color: var(--primary);
@@ -269,6 +333,14 @@
     flex-wrap: wrap;
     flex-wrap: balance;
     gap: 0.5rem;
+  }
+
+  /* Theme-aware M3 state-layer hover (visible in both Light and Dark modes) */
+  .surface-action-hover {
+    transition: background-color 150ms ease;
+  }
+  .surface-action-hover:hover {
+    background-color: color-mix(in srgb, var(--on-surface) 8%, transparent);
   }
 }
 

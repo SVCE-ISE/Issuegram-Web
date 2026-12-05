@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 const STORAGE_KEY = 'color-scheme';
+const THEME_CHANGE_EVENT = 'issuegram:theme-change';
 
 function readStoredPreference(): ThemePreference {
   try {
@@ -32,18 +33,22 @@ export function useThemePreference() {
     const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
     mq.addEventListener('change', onChange);
 
+    const syncFromStore = () => {
+      const next = readStoredPreference();
+      setPreferenceState(next);
+      applyMetaColorScheme(next);
+    };
+
     const onStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY) {
-        const next = readStoredPreference();
-        setPreferenceState(next);
-        applyMetaColorScheme(next);
-      }
+      if (e.key === STORAGE_KEY) syncFromStore();
     };
     window.addEventListener('storage', onStorage);
+    window.addEventListener(THEME_CHANGE_EVENT, syncFromStore);
 
     return () => {
       mq.removeEventListener('change', onChange);
       window.removeEventListener('storage', onStorage);
+      window.removeEventListener(THEME_CHANGE_EVENT, syncFromStore);
     };
   }, []);
 
@@ -59,7 +64,13 @@ export function useThemePreference() {
     } catch {
       // Non-fatal if storage is blocked
     }
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   };
 
-  return { preference, setPreference, systemDark };
+  const resolvedDark = preference === 'dark' || (preference === 'system' && systemDark);
+  return { preference, setPreference, systemDark, resolvedDark };
+}
+
+export function useResolvedDarkScheme(): boolean {
+  return useThemePreference().resolvedDark;
 }

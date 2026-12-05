@@ -381,10 +381,10 @@ export function ReportPage() {
                 onBlur={() => setTouched((t) => ({ ...t, title: true }))}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Broken streetlight near junction"
-                className="w-full rounded-2xl px-4 py-3 text-sm outline-none"
+                className="w-full rounded-2xl px-4 py-3 text-sm"
                 style={{
                   backgroundColor: 'var(--surface-container)',
-                  outline: titleError ? '1.5px solid var(--error)' : 'none',
+                  border: titleError ? '1.5px solid var(--error)' : '1.5px solid transparent',
                 }}
               />
               {titleError && (
@@ -420,10 +420,10 @@ export function ReportPage() {
                 onBlur={() => setTouched((t) => ({ ...t, description: true }))}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Add helpful details or landmarks…"
-                className="w-full flex-1 rounded-2xl px-4 py-3 text-sm outline-none resize-none"
+                className="w-full flex-1 rounded-2xl px-4 py-3 text-sm resize-none"
                 style={{
                   backgroundColor: 'var(--surface-container)',
-                  outline: descError ? '1.5px solid var(--error)' : 'none',
+                  border: descError ? '1.5px solid var(--error)' : '1.5px solid transparent',
                 }}
               />
               {descError && (

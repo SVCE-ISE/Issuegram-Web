@@ -153,10 +153,7 @@ export function AlertsPage() {
         <div className="flex-1 flex items-center justify-center">
           <div
             className="w-full max-w-md rounded-3xl py-14 px-6 text-center space-y-2.5"
-            style={{
-              backgroundColor: 'var(--surface-low)',
-              border: '1px solid var(--outline-variant)',
-            }}
+            style={{ backgroundColor: 'var(--surface-low)' }}
           >
             <BellOff
               className="h-8 w-8 mx-auto"
@@ -202,7 +199,6 @@ export function AlertsPage() {
                       className="flex items-start gap-3.5 p-4 transition-opacity hover:opacity-90"
                       style={{
                         backgroundColor: 'var(--surface-low)',
-                        border: '1px solid var(--outline-variant)',
                         borderRadius: radius,
                       }}
                     >
@@ -249,7 +245,7 @@ export function AlertsPage() {
                         </p>
                         <p
                           className="text-[11px] pt-0.5"
-                          style={{ color: 'var(--on-surface-variant)', opacity: 0.72 }}
+                          style={{ color: 'var(--on-surface-variant)' }}
                         >
                           {item.kind === 'Reply' ? 'New reply' : STATUS_LABELS[item.status]} · #
                           {item.ticketId} · {formatRelativeTime(item.createdAt)}
@@ -284,7 +280,7 @@ export function AlertsPage() {
             type="button"
             onClick={handleClearAll}
             className="rounded-xl px-4 py-2 text-sm font-semibold cursor-pointer"
-            style={{ backgroundColor: 'var(--error)', color: 'var(--on-primary)' }}
+            style={{ backgroundColor: 'var(--error)', color: 'var(--on-error)' }}
           >
             Clear all
           </button>
